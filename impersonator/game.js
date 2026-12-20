@@ -1,11 +1,11 @@
 'use strict';
 const agents=[],trail=[],shots=[];
 let headshot=false;
-let state='lobby',two=false,round=1,streak=0,best=get('spy-record',0),timer=45,spent=0,spy,caseX,caseY,exitY,theme=0,caught=false;
+let state='lobby',two=false,round=1,streak=0,best=get('spy-record',0),timer=45,spent=0,spy,exitY,theme=0;
 let historyFrames=[], replayAt=0, replaySpeed=1;
 function rememberFrame(){
  historyFrames.push({
-  cast:agents.map(a=>({...a,plan:null})),carrying:caught,
+  cast:agents.map(a=>({...a,plan:null})),exchange,
   sight:hover?{...aim}:null,spent,timer,time:spawnTime
  })
 }
@@ -13,7 +13,8 @@ function replay(){
  if(historyFrames.length<2)return;
  state='replay';replayAt=0;
  replaySpeed=max(1,spawnTime/10);
- if(headshot){replayAt=max(0,spawnTime-2);replaySpeed=.5}call('Replay  /  '+replaySpeed.toFixed(1)+'× speed',999);
+ if(headshot){replayAt=max(0,spawnTime-2);replaySpeed=.5}
+ call('Replay  /  '+replaySpeed.toFixed(1)+'× speed',999);
  $('dock').innerHTML='<div><h2>The spy’s route</h2><p>Yellow marks the spy. The crosshair shows the hunter’s aim.</p></div>'+button('skip','End replay')
 }
 function stopReplay(){
@@ -23,62 +24,129 @@ let cueTime=0,traceTime=0,shotAt=null,reveal=0,ending='',victor='',shotWait=0,sp
 let aim={x:327,y:213},hover=false,finger=null,joystick=null,jx=0,jy=0,now=0;
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
 const running=()=>state==='hunt'||state==='brief'||state==='handoff';
-const guide=()=>'<p><b>Solo hunt</b> · One commuter is an undercover courier. Watch who heads for the yellow briefcase and then the green exit. Aim with the mouse and click to fire. On a touchscreen, drag to aim and lift to fire. A headshot earns a precision replay. A body hit also stops the courier.</p><p><b>Two players</b> · Share a screen. The hunter looks away while the spy finds their marked character. The spy uses WASD, the arrow keys or the touch stick. The hunter uses the scope.</p><p>The spy must touch the case, then reach the exit before time runs out. Three missed shots let the spy get away. A timeout gives the hunter the win.</p>';
-const pauseText=()=>two?'Spy moves with WASD or the touch stick. Hunter aims and fires.':'Watch the suitcase, then the exit. You have '+(3-spent)+' shots left.';
+const guide=()=>'<p><b>Hunter</b> · Use the clothing tip to narrow the crowd. Track who passes one of the three brown cases and then commits to the green exit. The spy swaps identical cases. Nothing disappears. Other commuters take similar routes.</p><p>Click to shoot, or drag and lift on a touchscreen. A body hit stops the spy. A headshot unlocks slow motion. Three misses let the spy escape. Run out the clock to win.</p><p><b>Two players</b> · The hunter looks away for the reveal. The spy uses WASD, arrows or the touch stick. Walk over any marked case, then through the exit. The swap is silent for both players.</p>';
+const pauseText=()=>two?'Spy moves with WASD or the touch stick. Cross any case, then reach the exit.':'Look for '+descriptions[spy.face].toLowerCase()+'. Watch for a pass by a case, then the exit. '+(3-spent)+' shots left.';
 function call(s,sec=1.65){$('call').textContent=s;cueTime=sec}
+const drops=[];
+const descriptions=['Black fedora','Navy coat & beret','Tan trench coat','Grey flat cap','Red coat','Olive raincoat'];
+const SWAP_RADIUS=18;
+let exchange=null;
 function crowd(){
- agents.length=trail.length=shots.length=0;headshot=false;spent=0;timer=45;shotWait=traceTime=reveal=0;caught=false;shotAt=null;spawnTime=0;historyFrames=[];
- caseX=state==='lobby'?346:r(range(287,427));caseY=state==='lobby'?249:r(range(161,285));exitY=caseY<220?260:169;
- const count=two?29:min(24+(round-1)*3,42);
- for(let i=0;i<count;i++){
-  let x,y,tries=0;
-  do{x=range(40,620);y=range(149,304);tries++}while(tries<150&&(dist(x-caseX,y-caseY)<36||agents.some(a=>dist(a.x-x,a.y-y)<35)));
-  let a={x,y,dir:rand()<.5?-1:1,pace:range(19,34),phase:range(0,tau),face:pick([0,1,2,3,4,5]),wait:range(0,.65),moving:false};
-  wander(a);agents.push(a)
+ agents.length=trail.length=shots.length=drops.length=0;
+ headshot=false;spent=0;timer=45;shotWait=traceTime=reveal=0;
+ exchange=null;shotAt=null;spawnTime=0;historyFrames=[];
+ const row=rand()<.5?1:-1;
+ for(let i=0;i<3;i++){
+  drops.push({x:r(222+115*i+range(-18,18)),y:r(228+(i===1?-1:1)*row*range(28,48))})
  }
- spy=pick(agents.filter(a=>a.x<218))||agents[0];spy.x=clip(spy.x,58,204);
- if(two&&touch)spy.y=min(230,spy.y);
- for(let k=0;k<3;k++){let a=agents.filter(a=>a!==spy)[k];a.gx=caseX+range(-28,32);a.gy=caseY+range(-22,24)}
-
- newPlan();statusBar();station(theme)
+ exitY=pick([168,219,277]);
+ const look=pick([0,1,2,3,4,5]);
+ const otherLooks=[0,1,2,3,4,5].filter(f=>f!==look);
+ function add(x,y,face){
+  const a={x,y,dir:pick([-1,1]),pace:range(20,34),phase:range(0,tau),face,wait:range(0,.75),moving:false};
+  agents.push(a);return a
+ }
+ // Each group is already at the platform when play begins. Their short
+ // individual trips keep the drop covered without reacting to the courier.
+ for(const place of drops){
+  const turn=range(-.44,.44);
+  for(let i=0;i<5;i++){
+   const angle=turn+tau*i/5+range(-.21,.21),rad=range(26,43);
+   const a=add(place.x+rad*cos(angle),place.y+rad*.72*sin(angle),pick(otherLooks));
+   a.platform=place;a.angle=angle;a.pace=range(13,22);
+   waitAtPlatform(a);a.wait=range(0,2.8)
+  }
+ }
+ const extras=two?11:min(9+2*(round-1),19);
+ for(let i=0;i<extras;i++){
+  const p=freeSpot(false);
+  wander(add(p.x,p.y,pick(otherLooks)))
+ }
+ const runners=[];
+ for(let j=0;j<6;j++){
+  const p=freeSpot(j<3?1:2);
+  const a=add(p.x,p.y,look);
+  a.pace=range(26,32)+min(round-1,5);a.wait=range(.3,2);
+  runners.push(a)
+ }
+ spy=pick(runners);
+ // Choose all routes before play. Several people in the same clothes pass
+ // the cases, others approach the exit without ever making an exchange.
+ const falseDrops=[...drops,pick(drops)];
+ for(let j=falseDrops.length-1;j>0;j--){
+  const k=Math.floor(rand()*(j+1));
+  [falseDrops[j],falseDrops[k]]=[falseDrops[k],falseDrops[j]]
+ }
+ for(const a of runners){
+  const real=a===spy;
+  const place=real?pick(drops):falseDrops.pop();
+  const path=[];
+  function leg(x,y,wait){
+   const [sx,sy]=path.length?path[path.length-1]:[a.x,a.y];
+   if(dist(sx-x,sy-y)>112){
+    const f=range(.33,.64);
+    path.push([sx+(x-sx)*f,clip(sy+(y-sy)*f+range(-42,42),149,302),range(.15,1.25)])
+   }
+   path.push([x,y,wait])
+  }
+  if(place)leg(place.x+range(-7,7),place.y+range(-7,7),range(.08,.78));
+  if(real)leg(641,exitY,0);
+  else{
+   const far=place&&falseDrops.length>1?range(461,538):range(566,617);
+   leg(far,clip(exitY+range(-29,29),149,302),range(.4,1.15));
+   leg(range(180,384),range(153,299),range(.25,1.5))
+  }
+  a.plan=path
+ }
+ statusBar();station(theme)
+}
+function freeSpot(runner){
+ let x,y,tries=0;
+ do{
+  x=runner===1?range(50,214):runner===2?range(218,540):range(42,618);
+  y=range(153,297)
+ }while(++tries<220&&(drops.some(p=>dist(x-p.x,y-p.y)<49)||agents.some(a=>dist(a.x-x,a.y-y)<29)));
+ return {x,y}
+}
+function waitAtPlatform(a){
+ const place=a.platform;
+ // Avoid queueing directly in front of a bag or on another passenger.
+ for(let attempt=0;attempt<12;attempt++){
+  const angle=a.angle+pick([-1,1])*range(.68,1.84),radius=range(25,44);
+  const x=place.x+cos(angle)*radius,y=clip(place.y+sin(angle)*radius*.73,146,304);
+  if(attempt<11&&((abs(x-place.x)<11&&y>place.y-5)||
+   agents.some(b=>b!==a&&b.platform===place&&dist(x-b.gx,y-b.gy)<19)))continue;
+  a.angle=angle;a.gx=x;a.gy=y;break
+ }
 }
 function wander(a){
+ if(a.platform){waitAtPlatform(a);return}
  const x=a.x<240?range(295,621):a.x>420?range(46,366):range(42,617);
- a.gx=rand()<.32?range(40,620):x;a.gy=range(146,306);
-}
-function newPlan(){
- spy.plan=[];let x=spy.x,y=spy.y;
- for(let [gx,gy] of [[caseX,caseY],[640,exitY]]){
-  const d=gx-x;
-  spy.plan.push([x+.35*d,clip(y+(gy-y)*.3+range(-55,55),151,300),range(.45,1.5)]);
-  if(round>1||rand()>.4)spy.plan.push([x+.68*d,clip(gy+range(-38,38),147,301),range(.3,1)]);
-  spy.plan.push([gx,gy,.25]);x=gx;y=gy
- }
- spy.wait=range(.75,1.8);spy.pace=min(22+round*1.8,36)
+ a.gx=rand()<.32?range(40,620):x;a.gy=range(146,306)
 }
 function home(){
- state='lobby';two=false;round=1;streak=0;theme=0;resetInput();setRun(false);crowd();call('');
+ silence();state='lobby';two=false;round=1;streak=0;theme=0;resetInput();setRun(false);crowd();call('');
  menuMode(true);
  $('title').innerHTML='<div class="chapter">'+icon('aim')+' Grand Junction</div><h1>Impersonator</h1><p>One spy in a crowd. Three shots.<br>Stop the courier before they escape.</p><div class="selection">'+button('solo','Solo hunt','person','primary')+button('two','2 players','duo')+'</div><div class="high">'+icon('cup')+' Best streak &nbsp; '+String(best).padStart(2,'0')+'</div>'
 }
 function start(asPair,advance=false){
- menuMode(false);two=asPair;resetInput();setRun(true);
+ silence();menuMode(false);two=asPair;resetInput();setRun(true);
  if(!advance){round=1;streak=0}
  theme=(round-1)%themes.length;state=two?'handoff':'hunt';crowd();
  if(two){
   $('dock').innerHTML='<div><h2>Hunter, look away!</h2><p>Spy, wait until you have the screen to yourself.</p></div>'+button('reveal','Show my spy','person','primary');
   call('Keep your identity secret',999)
- }else{rememberFrame();huntDock();call('Watch the case. Three shots.',2)}
- beep(320,.15,'sine',.07,640)
+ }else{rememberFrame();huntDock();call('Six match the description. Three shots.',2.2)}
+ cue('bolt',.43)
 }
 function showSpy(){
   state='brief';
-  $('dock').innerHTML='<div><h2>Hunter, look away!</h2><p>Spy, memorize the marked commuter. Move with WASD once you start.</p></div>'+button('ready','I found myself','check','primary');
+  $('dock').innerHTML='<div><h2>Hunter, look away!</h2><p>Walk over any circled case, then reach EXIT. The swap is silent.</p></div>'+button('ready','I found myself','check','primary');
   call('Spy only  /  Remember your position',999)
 }
 function huntDock(){
- const msg=two?'Spy moves with WASD or the touch stick. Hunter taps or clicks to fire.':(touch?'Drag to aim. Lift to fire.':'Move to aim. Click to fire.')+' Three missed shots and the spy escapes.';
- $('dock').innerHTML='<div><h2>'+(caught?'Guard the exit':'Watch the briefcase')+'</h2><p>'+msg+'</p></div><div class="badge">'+icon(two?'duo':'cup')+(two?'Local duel · '+round:'Streak '+streak+' &nbsp; / &nbsp; Best '+best)+'</div>';
+ const msg=two?'Spy uses WASD or the stick. Cross a case, then reach EXIT. Hunter fires with a click or tap.':'Watch who passes a brown case and heads for EXIT. '+(touch?'Drag to aim. Lift to fire.':'Click to fire.');
+ $('dock').innerHTML='<div><h2>'+('Look for the '+descriptions[spy.face])+'</h2><p>'+msg+'</p></div><div class="badge">'+icon(two?'duo':'cup')+(two?'Local duel · '+round:'Streak '+streak+' &nbsp; / &nbsp; Best '+best)+'</div>';
  $('joy').hidden=!(two&&touch)
 }
 function act(id){
@@ -98,7 +166,7 @@ function press(k){
 function statusBar(){
  const t=Math.ceil(max(timer,0)),s='00:'+String(t).padStart(2,'0');
  const h=icon('clock')+'<strong>'+(t<=10?'<s>'+s+'</s>':s)+'</strong>'+[0,1,2].map(i=>'<em class="'+(i>=3-spent?'used':'')+'"></em>').join('');
- if($('clock').dataset.value!==s+spent){$('clock').innerHTML=h;$('clock').dataset.value=s+spent;$('clock').setAttribute('aria-label',t+' seconds, '+(3-spent)+' shots')}
+ if($('clock').dataset.value!==s+spent){$('clock').innerHTML=h;$('clock').dataset.value=s+spent;$('clock').setAttribute('aria-label',t+' seconds, '+(3-spent)+(spent===2?' shot':' shots'))}
  $('place').textContent='CAM 0'+(theme+1)+' · '+themes[theme][0]
 }
 function finish(hunter,why){
@@ -106,7 +174,7 @@ function finish(hunter,why){
  state='reveal';setRun(false);resetInput();reveal=1.15;
  if(!two&&hunter){streak++;best=max(streak,best);save('spy-record',best)}
  victor=two?(hunter?'Hunter wins':'Spy wins'):(hunter?(timer<=0?'Exit secured':'Spy caught'):'Spy escaped');ending=why;
- call(headshot?'Headshot':victor,1.1);chord(hunter);
+ call(headshot?'Headshot':victor,1.1);verdict(hunter,shotAt?.time===spawnTime);
  $('dock').innerHTML='<div><h2>'+victor+'</h2><p>'+why+'</p></div>';
  statusBar()
 }
@@ -121,7 +189,7 @@ function moving(a,dx,dy,speed,dt){
  const m=dist(dx,dy);a.moving=m>.02;
  if(!a.moving)return;
  let len=min(speed*dt,m);
- a.x=clip(a.x+dx/m*len,31,a===spy&&caught?643:625);a.y=clip(a.y+dy/m*len,145,307);
+ a.x=clip(a.x+dx/m*len,31,a===spy&&exchange?643:625);a.y=clip(a.y+dy/m*len,145,307);
  a.phase+=len*.24;if(abs(dx)>.1)a.dir=Math.sign(dx)
 }
 function step(dt,t){
@@ -142,14 +210,18 @@ function step(dt,t){
    continue
   }
   if((a.wait-=dt)>0)continue;
-  let botSpy=active&&a===spy;
-  if(botSpy&&a.plan.length===0)continue;
-  let [gx,gy,delay]=botSpy?a.plan[0]:[a.gx,a.gy,0];
+  const scripted=!!a.plan?.length;
+  const [gx,gy,delay]=scripted?a.plan[0]:[a.gx,a.gy,0];
   let dx=gx-a.x,dy=gy-a.y;
   if(dist(dx,dy)<2){
-   if(botSpy){a.plan.shift();a.wait=delay}else{wander(a);a.wait=range(.2,2.5)}
+   if(scripted){
+    a.plan.shift();a.wait=delay;
+    if(!a.plan.length)wander(a)
+   }else{
+    wander(a);a.wait=a.platform?range(.35,2.6):range(.2,2.5)
+   }
   }else{
-   if(!botSpy)for(let b of agents){
+   if(!scripted&&!a.platform)for(const b of agents){
     if(b===a||b.out)continue;
     const u=a.x-b.x,v=a.y-b.y,d=dist(u,v);
     if(d<14&&d>0){dx+=u/d*(14-d)*min(abs(dx),40)*.077;dy+=v/d*(14-d)*min(abs(dx),40)*.14}
@@ -159,18 +231,16 @@ function step(dt,t){
  }
  if(!active)return;
  spawnTime+=dt;
- if((traceTime-=dt)<=0){traceTime+=1/24;trail.push([spy.x,spy.y]);rememberFrame()}
- if(!caught&&dist(spy.x-caseX,spy.y-caseY)<14){
-  caught=true;
-  const decoys=agents.filter(a=>a!==spy&&!a.out&&a.x>caseX&&a.x<581);
-  for(const a of decoys.slice(0,3)){a.gx=range(590,621);a.gy=exitY+range(-27,27)}
-  beep(650,.19,'triangle',.12,990);beep(990,.28,'triangle',.1,990,.12);
-  call('Case taken! Watch the exit.');huntDock();
-  if(!two&&spy.plan[0]?.[0]===caseX)spy.plan.shift()
+ // A swap only changes the private simulation and replay. No cue, sprite
+ // change, new movement order, timer reset or objective update at this instant.
+ if(!exchange){
+  const near=drops.find(p=>dist(spy.x-p.x,spy.y-p.y)<=SWAP_RADIUS);
+  if(near)exchange={...near,time:spawnTime}
  }
- if(caught&&spy.x>=632&&abs(spy.y-exitY)<18){finish(false,'The courier made it through the green exit.');return}
+ if((traceTime-=dt)<=0){traceTime+=1/24;trail.push([spy.x,spy.y]);rememberFrame()}
+ if(exchange&&spy.x>=632&&abs(spy.y-exitY)<18){finish(false,'The courier made it through the green exit.');return}
  const last=Math.ceil(timer);timer-=dt;
- if(last!==Math.ceil(timer)){statusBar();if(timer<10)beep(410,.09,'sine',.04)}
+ if(last!==Math.ceil(timer))statusBar();
  if(timer<=0)finish(true,'Time ran out before the spy escaped.')
 }
 function fire(){
@@ -190,7 +260,7 @@ function fire(){
  }
  headshot=victim===spy&&zone==='head';
  shotWait=.37;spent++;shotAt={...aim,time:spawnTime,hit:victim===spy,headshot};
- shots.push(shotAt);rememberFrame();rifle();
+ shots.push(shotAt);rememberFrame();rifle(shotAt);
  if(victim===spy){finish(true,(headshot?'Headshot':'Body shot')+' · '+spawnTime.toFixed(1)+'s');return}
  if(victim)victim.out=true;
  statusBar();
@@ -243,13 +313,16 @@ function draw(t){
   for(const [x,y] of (replaying?trail.slice(0,1+Math.floor(replayAt*24)):trail))ctx.lineTo(x,y);
   ctx.stroke();ctx.restore()
  }
- const carrying=snapshot?snapshot.carrying:caught;
- if(!carrying)suitcase(caseX,caseY,t);
+ // All three cases persist even when the spy has swapped one.
+ for(const p of drops)suitcase(p.x,p.y);
  for(const a of visible)person(a);
- if(!carrying){
-  const y=caseY-26+sin(t*4)*1.4;
-  label('CASE',caseX,y,gold,26);
-  line(ctx,caseX-3,y+6,caseX,y+9,gold,1.6);line(ctx,caseX+3,y+6,caseX,y+9,gold,1.6)
+ const swapped=snapshot?snapshot.exchange:exchange;
+ for(const p of drops){
+  if(state==='brief')ring(ctx,p.x,p.y-4,14,'#ffdb75',1.2);
+  else if(show&&swapped&&p.x===swapped.x){
+   ring(ctx,p.x,p.y-4,14,'#ffdb75',1.2);
+   label('SWAP '+swapped.time.toFixed(1)+'s',p.x,p.y+17,gold,51)
+  }
  }
  for(let j=0;j<52;j++)oval((j*117+t*3)%W,(j*47+t*2)%H,.52,.52,'#fff4cc8a');
  if(show){

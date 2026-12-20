@@ -9,7 +9,11 @@ Quick browser games for one screen. No downloads, accounts or build steps.
 
 ## Impersonator
 
-For two players, the hunter looks away before the spy clicks **Show my spy**. Use WASD, arrow keys or the touch stick to take the yellow case to the green exit. Hunt with the mouse or touchscreen. Three misses let the spy escape. Click or lift to fire. A hit stops the spy, and a headshot unlocks a half-speed shot replay. The hunter also wins by running out the clock. Watch the round replay to see where the courier went. Solo hunts get more crowded and faster as you win.
+Look for the shared clothing clue. Six passengers match, and several cross one of three identical brown cases on the way to the exit. The spy swaps a case silently. The bags stay put and the other passengers keep their own plans. Check the route and swap time after the round.
+
+For a local duel, the hunter looks away before the spy clicks **Show my spy**. The spy uses WASD, arrows or the touch stick to walk over any circled case and reach the green exit. The hunter clicks to fire or lifts a finger to shoot. Three misses let the spy escape. A hit stops the spy, and a headshot unlocks a half-speed replay. The hunter also wins by running out the clock.
+
+Impersonator uses original stereo sound effects in `impersonator/audio/`. The first interaction enables audio. The mute button stops playing sounds and stores your preference locally.
 
 ## Run locally
 

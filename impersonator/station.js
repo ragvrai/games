@@ -36,17 +36,14 @@ function gate(y,t){
  line(ctx,x-13+2*sin(t*4),y-4,x-9+2*sin(t*4),y,'#fff',1.4);
  line(ctx,x-13+2*sin(t*4),y+4,x-9+2*sin(t*4),y,'#fff',1.4)
 }
-function suitcase(x,y,t){
- oval(x,y,14,5,'#28190d80');
- ctx.save();ctx.strokeStyle=gold;ctx.lineWidth=.95;
- ctx.beginPath();ctx.ellipse(x,y,15+sin(t*4)*2,6,0,0,tau);ctx.stroke();
- ctx.translate(x,y);ctx.lineJoin='round';
- ctx.strokeStyle=dark;ctx.lineWidth=2;ctx.strokeRect(-4,-15,8,4);ctx.strokeRect(-10,-12,20,12);
- const shade=ctx.createLinearGradient(0,-12,0,0);
- shade.addColorStop(0,'#fff5b0');shade.addColorStop(.18,gold);shade.addColorStop(1,'#bc6405');
- ctx.fillStyle=shade;ctx.fillRect(-10,-12,20,12);
- for(let i of [-6,6])line(ctx,i,-12,i,0,'#6d371d',1.6);
- ctx.fillStyle='#fff9d7';ctx.fillRect(-2,-8,4,3);ctx.restore()
+// Reuse the same leather bag carried by the tan-coated commuter.
+function suitcase(x,y){
+ const u=textures.cast.width/1774,v=textures.cast.height/887;
+ oval(x,y,8,1.8,'#130c0a96');
+ ctx.save();ctx.translate(x,y);ctx.rotate(-.11);
+ ctx.strokeStyle='#3a2217';ctx.lineWidth=1.1;ctx.strokeRect(-2.3,-10,4.6,3);
+ ctx.drawImage(textures.cast,642*u,525*v,130*u,95*v,-6.6,-8.7,13.2,8.7);
+ ctx.fillStyle='#c69b56';ctx.fillRect(-.8,-5,1.6,1.25);ctx.restore()
 }
 // Sprite crops use original atlas coordinates. The head anchor is shared by
 // animation, collision detection and the precision camera.
@@ -107,15 +104,6 @@ function scope(x,y,radius,visible,zoom=2.75){
  }
  ring(c,0,0,4.4,'#2a0604ab',1.1);ring(c,0,0,4.4,'#ff6643',.62);
  ring(c,0,0,.74,'#ff4124',1.25);c.restore()
-}
-function rifle(){
- if(!audioCtx||muted)return;
- const a=audioCtx,buf=a.createBuffer(1,r(a.sampleRate*.5),a.sampleRate),data=buf.getChannelData(0);
- for(let i=0;i<data.length;i++)data[i]=(rand()*2-1)*Math.exp(-i/data.length*8);
- const src=a.createBufferSource(),lp=a.createBiquadFilter(),v=a.createGain();
- src.buffer=buf;lp.frequency.value=4300;lp.frequency.exponentialRampToValueAtTime(200,a.currentTime+.16);v.gain.value=.49;
- src.connect(lp).connect(v).connect(a.destination);src.start();
- beep(170,.29,'sine',.32,34);beep(2050,.09,'triangle',.05,640,.22)
 }
 function impact(shot,age){
  if(age<0||age>.55)return;

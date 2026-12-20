@@ -17,15 +17,7 @@ const button=(act,label,k,cls='')=>'<button class="'+cls+'" data-act="'+act+'">'
 let audioCtx,muted=get('mute',false),keys=new Set(),frozen=false,pendingTick=0;
 function get(name,fallback){try{return JSON.parse(localStorage.getItem('rr-games-'+name))??fallback}catch{return fallback}}
 function save(name,v){try{localStorage.setItem('rr-games-'+name,JSON.stringify(v))}catch{}}
-function unlock(){if(muted||!window.AudioContext)return;try{audioCtx??=new AudioContext();if(audioCtx.state==='suspended')audioCtx.resume()}catch{}}
-function beep(freq,len=.1,type='sine',level=.055,slide=freq,delay=0){
- if(!audioCtx||muted)return;
- const a=audioCtx,t=a.currentTime+delay,o=a.createOscillator(),v=a.createGain();
- o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(slide,t+len);
- o.type=type;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(level,t+.007);v.gain.exponentialRampToValueAtTime(.0001,t+len);
- o.connect(v).connect(a.destination);o.start(t);o.stop(t+len+.01)
-}
-function chord(win){(win?[392,494,587,784]:[311,261,196,147]).forEach((n,i)=>beep(n,.35,'triangle',.12,n,i*.085))}
+function unlock(){if(muted||!window.AudioContext)return;try{audioCtx??=new AudioContext();if(audioCtx.state==='suspended')audioCtx.resume();armSound()}catch{}}
 const frame=$('scene'),canvas=$('game'),dialog=$('dialog');
 function repaintNav(){
  $('controls').innerHTML=[['pause','Pause'],['help','How to play'],[muted?'silent':'sound',muted?'Turn sound on':'Mute sound'],['full','Full screen']].map(([k,t])=>'<button class="tool" aria-label="'+t+'" title="'+t+'" data-act="'+k+'">'+icon(k)+'</button>').join('');
@@ -33,7 +25,7 @@ function repaintNav(){
 function pop(title,text,actions){
  keys.clear();frozen=true;
  dialog.innerHTML='<h2>'+title+'</h2>'+text+'<div class="buttons">'+actions+'</div>';
- if(!dialog.open)dialog.showModal()
+ if(!dialog.open)dialog.showModal();silence()
 }
 function closePop(){dialog.close();frozen=false;pendingTick=0;keys.clear()}
 function pause(){
@@ -52,13 +44,13 @@ function setRun(on){document.body.classList.toggle('running',on)}
 function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
 function key(...list){return list.some(k=>keys.has(k))}
 function main(){
- loadTextures();
+ preloadSound();loadTextures();
  repaintNav();home();
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const id=b.dataset.act;
-  if(id==='sound'||id==='silent'){muted=!muted;save('mute',muted);repaintNav();unlock();beep(570);return}
-  unlock();beep(430,.08,'triangle',.05,660);
+  if(id==='sound'||id==='silent'){muted=!muted;save('mute',muted);repaintNav();if(muted)silence();else{unlock();switchSound()}return}
+  unlock();switchSound();
   if(id==='full')toggleScreen();
   else if(id==='pause')pause();
   else if(id==='help')help();

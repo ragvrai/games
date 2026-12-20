@@ -23,8 +23,8 @@ function simulate(folder, sources, body) {
   const code=paths.map(p=>fs.readFileSync(p,'utf8')).join('\n').replace(/main\(\);\s*$/,'');
   vm.runInNewContext(code+'\nartReady=true;'+body,context,{timeout:20000});
 }
-function spy(body){simulate('impersonator',['station','game'],'station=()=>{};'+body)}
-test('the courier picks up the case, can escape, and replay restores the result',()=>{
+function spy(body){simulate('impersonator',['sound','station','game'],'station=()=>{};'+body)}
+test('the courier swaps a case, can escape, and replay restores the result',()=>{
   spy(`
     for(let seedNo=0;seedNo<12;seedNo++){
       start(false);round=1+seedNo%4;
@@ -32,7 +32,7 @@ test('the courier picks up the case, can escape, and replay restores the result'
       agents.splice(0,agents.length,spy);
       let i=0;
       while(state==='hunt'&&i++<5500)step(1/120,i/120);
-      assert.ok(caught);assert.equal(victor,'Spy escaped');assert.ok(timer>0);
+      assert.ok(exchange);assert.equal(victor,'Spy escaped');assert.ok(timer>0);
       for(let j=0;j<145;j++)step(1/120,j/120);
       const finalTime=timer,n=historyFrames.length;
       act('replay');assert.equal(state,'replay');
@@ -55,7 +55,7 @@ test('privacy gate and keyboard movement, three misses, timeout and correct body
 test('local spy needs the case before using the exit',()=>{
   spy(`
     start(true);act('reveal');act('ready');spy.x=640;spy.y=exitY;step(.01,0);
-    assert.equal(state,'hunt');spy.x=caseX;spy.y=caseY;step(.01,1);assert.ok(caught);
+    assert.equal(state,'hunt');spy.x=drops[1].x;spy.y=drops[1].y;step(.01,1);assert.ok(exchange);
     spy.x=638;spy.y=exitY;step(.01,2);assert.equal(victor,'Spy wins')
   `)
 });
@@ -82,5 +82,74 @@ test('foreground commuter blocks the spy, cooldown blocks repeat fire and touch 
  assert.equal(spent,1);assert.ok(bystander.out);assert.equal(state,'hunt');
  fire();assert.equal(spent,1);step(.4,0);aim=headPoint(spy);fire();
  assert.equal(spent,2);assert.equal(headshot,true)
+ `)
+});
+
+test('all three drops work silently and stay crowded even after two misses',()=>{
+ spy(`
+ for(let i=0;i<3;i++){
+  start(true);act('reveal');act('ready');
+  assert.equal(agents.filter(a=>a.face===spy.face).length,6);
+  const p=drops[i];
+  const group=agents.filter(a=>a.platform===p);
+  assert.equal(group.length,5);
+  group[0].out=group[1].out=true;
+  const original=JSON.stringify(drops),msg=$('call').textContent,dock=$('dock').innerHTML;
+  const paths=agents.filter(a=>a!==spy).map(a=>JSON.stringify(a.plan));
+  let sounds=0;cue=()=>sounds++;
+  spy.x=p.x;spy.y=p.y;
+  step(1/120,0);assert.equal(exchange.x,p.x);
+  assert.equal(sounds,0);assert.equal($('call').textContent,msg);
+  assert.equal($('dock').innerHTML,dock);assert.equal(JSON.stringify(drops),original);
+  assert.deepEqual(agents.filter(a=>a!==spy).map(a=>JSON.stringify(a.plan)),paths);
+  for(let j=0;j<260;j++)step(1/120,j/120);
+  assert.ok(group.filter(a=>!a.out&&dist(a.x-p.x,a.y-p.y)<45).length>=3);
+  assert.equal(historyFrames[0].exchange,null);
+  assert.equal(historyFrames.at(-1).exchange.x,p.x);
+  spy.x=638;spy.y=exitY;step(.01,3);assert.equal(victor,'Spy wins')
+ }`)
+});
+test('real and false routes converge on drops and the courier can escape amid a full crowd',()=>{
+ spy(`
+ for(let i=0;i<6;i++){
+  round=1+i;start(false,true);
+  const doubles=agents.filter(a=>a!==spy&&a.face===spy.face);
+  assert.equal(doubles.length,5);
+  assert.ok(drops.every(p=>doubles.some(a=>a.plan.some(([x,y])=>dist(p.x-x,p.y-y)<SWAP_RADIUS))));
+  let checked=false;
+  for(let j=0;j<45*20&&state==='hunt';j++){
+   step(.05,j/20);
+   if(exchange&&!checked){
+    assert.ok(agents.filter(a=>a!==spy&&dist(a.x-exchange.x,a.y-exchange.y)<45).length>=5);
+    checked=true
+   }
+  }
+  assert.ok(checked);assert.equal(victor,'Spy escaped')
+ }`)
+});
+test('a miss gets a bolt return, the last shot gets defeat, and a hit gets confirmation',()=>{
+ spy(`
+ let cues=[];cue=(name,level,delay)=>cues.push([name,delay]);
+ start(false);cues=[];aim={x:9,y:8};
+ for(let j=0;j<3;j++){fire();step(.4,j)}
+ assert.equal(cues.filter(c=>c[0]==='stone').length,3);
+ assert.equal(cues.filter(c=>c[0]==='bolt').length,2);
+ assert.ok(cues.some(([n,d])=>n==='lost'&&d>0));
+ start(false);cues=[];agents.splice(0,agents.length,spy);aim=headPoint(spy);fire();
+ assert.equal(cues.length,2);assert.equal(cues[1][0],'secure')
+ `)
+});
+test('muting stops the whole mix, including scheduled mechanical sounds',()=>{
+ spy(`
+ const scheduled=[],stopped=[];
+ const node=()=>({connect(dest){return dest},gain:{value:0},pan:{value:0}});
+ audioCtx={currentTime:1,createGain:node,createStereoPanner:node,createBufferSource(){
+   return {...node(),playbackRate:{value:1},start(time){scheduled.push(time)},stop(){stopped.push(this)}}
+ }};
+ mix=node();
+ for(const name of ['report0','report1','stone','bolt','lost'])clips.set(name,{buffer:{}});
+ spent=1;rifle({hit:false,x:326});assert.deepEqual(scheduled,[1,1.11,1.26]);
+ muted=true;silence();assert.equal(stopped.length,3);assert.equal(playing.size,0);
+ verdict(false,true);assert.equal(scheduled.length,3)
  `)
 });
