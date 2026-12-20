@@ -5,20 +5,15 @@ Quick browser games for one screen. No downloads, accounts or build steps.
 | Game | How to play |
 | --- | --- |
 | [Impersonator](https://ragvrai.github.io/games/impersonator/) | Spot the courier in a crowd. Play the hunter solo or split the keyboard and mouse with a friend. |
-| [Double Trouble](https://ragvrai.github.io/games/double-trouble/) | Use A and D to run, W to jump and a mouse to carry or throw. Finish five chores together in a minute. |
 | [Pitch Please](https://ragvrai.github.io/games/) | Sing, imitate, replay and practice. |
 
 ## Impersonator
 
 For two players, the hunter looks away before the spy clicks **Show my spy**. Use WASD, arrow keys or the touch stick to take the yellow case to the green exit. Hunt with the mouse or touchscreen. Three misses let the spy escape. Click or lift to fire. A hit stops the spy, and a headshot unlocks a half-speed shot replay. The hunter also wins by running out the clock. Watch the round replay to see where the courier went. Solo hunts get more crowded and faster as you win.
 
-## Double Trouble
-
-One player runs and jumps. The other player points at an item, holds the mouse to pick it up and releases over a target. A quick click toggles a grab. Flick to throw. You can also use the arrow keys and hold Space to grab. On phones, use landscape and the on-screen buttons. Do both jobs alone for a coordination challenge. Beat the first shift to unlock the 35-second Night Shift. Day and night records are separate.
-
 ## Run locally
 
-Serve the repository root with `python3 -m http.server 8000` and use the game paths above on localhost. Run `node --test tests/*.test.cjs` on Node 20 or newer. Both new games use shared controls from `arcade/` and Inter from `dist/`. Keep those folders together. The existing root redirect opens Pitch Please. Barlow Condensed and Inter are bundled with their respective SIL Open Font licenses. Games run client-side and use local storage for records and preferences.
+Serve the repository root with `python3 -m http.server 8000` and use the game paths above on localhost. Run `node --test tests/*.test.cjs` on Node 20 or newer. Impersonator uses controls from `arcade/` and Inter from `dist/`. Keep those folders together. The existing root redirect opens Pitch Please. Barlow Condensed and Inter are bundled with their respective SIL Open Font licenses. Games run client-side and use local storage for records and preferences.
 
 # Pitch Please
 

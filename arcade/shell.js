@@ -106,7 +106,6 @@ function loadTextures(){
  })).then(()=>{
   artReady=true;
   if(typeof station==='function')station(theme);
-  else if(typeof room==="function")room();
   overlay.remove()
  }).catch(()=>{
   artReady=false;overlay.innerHTML='Scene unavailable <button data-act="reload">Retry</button>';
