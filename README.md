@@ -10,7 +10,7 @@ Quick browser games for one screen. No downloads, accounts or build steps.
 
 ## Impersonator
 
-For two players, the hunter looks away before the spy clicks **Show my spy**. Use WASD, arrow keys or the touch stick to take the yellow case to the green exit. Hunt with the mouse or touchscreen. Three misses let the spy escape. The hunter wins by tagging the spy or running out the clock. Watch the round replay to see where the courier went. Solo hunts get more crowded and faster as you win.
+For two players, the hunter looks away before the spy clicks **Show my spy**. Use WASD, arrow keys or the touch stick to take the yellow case to the green exit. Hunt with the mouse or touchscreen. Three misses let the spy escape. Click or lift to fire. A hit stops the spy, and a headshot unlocks a half-speed shot replay. The hunter also wins by running out the clock. Watch the round replay to see where the courier went. Solo hunts get more crowded and faster as you win.
 
 ## Double Trouble
 

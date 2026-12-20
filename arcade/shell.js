@@ -52,6 +52,7 @@ function setRun(on){document.body.classList.toggle('running',on)}
 function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
 function key(...list){return list.some(k=>keys.has(k))}
 function main(){
+ loadTextures();
  repaintNav();home();
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
@@ -70,7 +71,8 @@ function main(){
  addEventListener('keyup',e=>keys.delete(e.code));
  addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||frozen)return;
-  if(e.code==='Escape'&&document.body.classList.contains('fill')){document.body.classList.remove('fill');return}
+  if(e.code==="Enter"&&e.target.tagName==="BUTTON")return;
+  if(e.code==="Escape"&&document.body.classList.contains('fill')){document.body.classList.remove('fill');return}
   if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)pause();return}
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
     if(!running()&&e.target.tagName==='BUTTON'&&e.code==='Space')return;e.preventDefault()
@@ -80,8 +82,8 @@ function main(){
  });
  let last=performance.now(),world=0;
  function animate(t){
-  const dt=clip((t-last)/1000,0,.08);last=t;
-  if(!frozen){
+  const dt=clip((t-last)/1000,0,.18);last=t;
+  if(!frozen&&state!=="lobby"&&artReady){
    pendingTick+=dt;
    while(pendingTick>=1/120&&!frozen){world+=1/120;step(1/120,world);pendingTick-=1/120}
    draw(world)
@@ -89,4 +91,36 @@ function main(){
   requestAnimationFrame(animate)
  }
  requestAnimationFrame(animate)
+}
+
+// Preload textures in parallel with the title screen. Never start the clock before decode.
+const textures={};
+let artReady=false;
+function loadTextures(){
+ const title=$('title');
+ const overlay=document.createElement('div');
+ overlay.id='load';overlay.textContent='Loading…';frame.append(overlay);
+ Promise.all(textureNames.map(async name=>{
+  const image=new Image();image.src=name+'.webp';textures[name]=image;
+  await image.decode()
+ })).then(()=>{
+  artReady=true;
+  if(typeof station==='function')station(theme);
+  else if(typeof room==="function")room();
+  overlay.remove()
+ }).catch(()=>{
+  artReady=false;overlay.innerHTML='Scene unavailable <button data-act="reload">Retry</button>';
+  overlay.querySelector('button').onclick=()=>location.reload()
+ });
+ const dust=document.createElement('div');dust.className='motes';
+ for(let i=0;i<34;i++){
+  const dot=document.createElement('i');
+  dot.style.cssText='left:'+range(0,100)+'%;top:'+range(0,100)+'%;animation-delay:-'+range(0,15)+'s;animation-duration:'+range(7,16)+'s';
+  dust.append(dot)
+ }
+ title.before(dust)
+}
+function menuMode(on){
+ document.body.classList.toggle('lobby',on);
+ $('title').hidden=!on;
 }

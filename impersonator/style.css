@@ -6,7 +6,7 @@ h1{font-style:italic;letter-spacing:.012em}h2{font-size:clamp(1.6rem,2.42vw,2.3r
 .brand img{width:clamp(46px,4.6vw,67px)}.brand{transform:skew(-4deg)}
 #scene{border-radius:12px;box-shadow:0 0 0 1px #a798715e,0 10px 32px #0004;background:#443732}
 #viewfinder{position:absolute;inset:2% 1%;pointer-events:none;background:linear-gradient(#fff5cb96 0 0) left top,linear-gradient(#fff5cb96 0 0) right top,linear-gradient(#fff5cb96 0 0) left bottom,linear-gradient(#fff5cb96 0 0) right bottom,linear-gradient(#fff5cb96 0 0) left top,linear-gradient(#fff5cb96 0 0) right top,linear-gradient(#fff5cb96 0 0) left bottom,linear-gradient(#fff5cb96 0 0) right bottom;background-repeat:no-repeat;background-size:20px 2px,20px 2px,20px 2px,20px 2px,2px 20px,2px 20px,2px 20px,2px 20px}
-#game{image-rendering:pixelated}.running #game{cursor:none}
+.running #game{cursor:none}
 .hud{position:absolute;inset:4.5% 2.3% auto;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none;font:700 clamp(.77rem,1.15vw,1rem)/1.15 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
 .hud>div,#call{background:#10161bf0;color:#fff8dc;border:1px solid #fff2b438;box-shadow:0 2px 4px #0003;border-radius:6px;display:flex;align-items:center;gap:.72em;padding:.62em .85em}
 #call{bottom:4%;font-size:clamp(.85rem,1.4vw,1.17rem)}#call:empty{display:none}#location i{background:#ff5842;width:.64em;height:.64em;border-radius:100%;box-shadow:0 0 8px #ff5842b0}
@@ -27,4 +27,39 @@ h1{font-style:italic;letter-spacing:.012em}h2{font-size:clamp(1.6rem,2.42vw,2.3r
  #joy{top:12%;bottom:auto;left:2%;width:13%;background:#171920c9}#joy b{background:#ffcc45}
  #joy:before{content:"";position:absolute;inset:11%;border:1px solid #ffffea66;border-radius:50%}
  #dock .badge{white-space:normal}
+}
+
+:root{--cover:url("../impersonator/cover.webp");--base:#051114;--veil:linear-gradient(90deg,#020909b3,transparent 67%),linear-gradient(0deg,#01070abb,transparent 30%);--accent:#ffd07a;--radius:3px;--bg:#071014;--ink:#fff6e7;--surface:#0f2026;--border:1px solid #f2ddae42}
+.lobby #title{width:max-content}
+.chapter,.high{display:flex;align-items:center;gap:14px;text-transform:uppercase;font:650 clamp(.8rem,1vw,1.1rem) Inter,sans-serif;letter-spacing:.26em;color:var(--accent)}
+.chapter:after{content:'';width:5em;height:1px;background:linear-gradient(90deg,#ffcd7aad,transparent)}
+.chapter svg{width:2em;height:2em;stroke-width:1.4}
+#title h1{font:700 min(8.65vw,16svh)/.97 Barlow,Impact,sans-serif;letter-spacing:-.016em;margin:.16em 0 .18em -.03em;background:linear-gradient(174deg,#fffdf7 35%,#e5cda7 97%);color:transparent;background-clip:text;filter:drop-shadow(0 6px 16px #0006)}
+#title p{font-size:clamp(1rem,1.39vw,1.47rem);line-height:1.53;letter-spacing:-.015em;color:#dcded7;text-shadow:0 2px 4px #0006}
+#title .selection{margin:clamp(20px,5vh,60px) 0;display:grid;gap:12px;width:min(25vw,380px);min-width:265px}
+.selection button{width:100%;font:700 clamp(1.25rem,1.6vw,2rem) Barlow,sans-serif;text-transform:uppercase;letter-spacing:.065em;gap:17px;justify-content:flex-start;padding:.73em 1em;background:linear-gradient(90deg,#213036af,#14252a5f);backdrop-filter:blur(7px);border:1px solid #ffe3b557;border-left:3px solid #ffe0a460}
+.selection button.primary,.primary{background:linear-gradient(110deg,#ffdc95,#edb560);border-color:#ffe1a7;box-shadow:inset 0 1px 0 #fff5,0 3px 18px #fcab2821}
+.selection button:after{content:'';width:.34em;height:.34em;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-left:auto}
+.selection button:hover{transform:translateX(7px);border-color:var(--accent)}
+.selection button svg{width:1em;height:1em}
+.high{font:600 clamp(.78rem,.9vw,.96rem) ui-monospace,monospace;color:#bcbdaf;letter-spacing:.12em}
+.high svg{color:var(--accent)}
+body:not(.lobby){background:radial-gradient(ellipse at 45% 35%,#16323b,transparent 76%),#070e12}
+body:not(.lobby) #scene{border-radius:3px;box-shadow:0 0 0 1px #ffda8a57,0 18px 55px #0006}
+body:not(.lobby) .brand{transform:none}
+.brand h1{font-style:normal;letter-spacing:.04em}
+.brand img{max-width:44px}
+.hud>div,#call{border-radius:2px;background:#061014dc;backdrop-filter:blur(12px)}
+#dock h2{color:var(--accent)}
+#clock{font-size:1.12em}
+#dock .badge{letter-spacing:.05em}
+@media(max-aspect-ratio:1/1){
+ .lobby #title{width:88vw}
+ #title h1{font-size:15vw}
+ #title .selection{width:min(80vw,330px);margin:3svh 0}
+ .selection button{padding:.6em .9em}
+ .lobby main:before{background-position:86% top}
+}
+@media(orientation:landscape) and (max-height:580px){
+ .chapter,.high{font-size:.68rem}#title p{font-size:.84rem}#title .selection{min-width:198px;margin:17px 0;gap:8px}.selection button{font-size:1rem;padding:8px 12px}
 }

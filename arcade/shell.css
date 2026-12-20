@@ -46,3 +46,42 @@ body.fill main{width:min(99vw,calc((100svh - 115px)*2));margin:3px auto}
 body.fill header{margin-bottom:8px}body.fill #dock{margin-top:10px;min-height:0}
 body.fill h1{font-size:1.65rem}body.fill header img{max-width:30px}
 @media(max-width:740px) and (orientation:portrait){body.fill main{width:99vw}}
+
+#load{position:absolute;inset:0;background:var(--bg);display:grid;place-content:center;gap:18px;color:var(--ink)}
+/* Full-bleed illustrated title sequence */
+#title,.motes,body:not(.lobby) #title{display:none}
+body.lobby{position:relative;isolation:isolate;min-height:100svh;overflow-x:hidden;background:var(--bg)}
+.lobby main,body.fill.lobby main{width:100%;margin:0;display:grid;min-height:100svh;align-items:center;position:relative;isolation:isolate;overflow:hidden}
+.lobby main:before,.lobby main:after,.lobby .motes{content:"";display:block;position:absolute;inset:0;pointer-events:none;z-index:-1}
+.lobby main:before{background:var(--cover) 64% center/cover no-repeat;animation:breathe 25s ease-in-out infinite alternate;transform-origin:72% 47%;z-index:-3}
+.lobby main:after{background:var(--veil);z-index:-2}
+.lobby #scene,.lobby #dock,.lobby .brand{display:none}
+.lobby header{position:absolute;inset:clamp(18px,4.5svh,60px) 4vw auto auto;z-index:2;margin:0}
+.lobby #title{display:flex;flex-direction:column;position:relative;align-items:flex-start;margin:74px 0 60px 7.5vw}
+.lobby .tool{border:1px solid #fff4;color:#fff;box-shadow:0 3px 14px #00161b38;background:#0816199c;backdrop-filter:blur(14px)}
+.lobby .tool:hover{background:#10242be6;transform:scale(1.08)}
+.lobby [data-act=help]{width:auto;border-radius:24px;padding:0 17px;font-size:.93rem}
+.lobby [data-act=help]:after{content:'How to play'}
+.motes i{position:absolute;width:3px;height:3px;border-radius:100%;background:#fff0c7;box-shadow:0 0 6px #ffad2a;animation:drift linear infinite;opacity:0}
+.motes i:nth-child(3n){filter:blur(2px);width:6px;height:6px}
+@keyframes drift{0%{transform:translate(0,8vh);opacity:0}45%{opacity:.72}100%{transform:translate(5vw,-13vh);opacity:0}}
+@keyframes breathe{from{transform:scale(1)}to{transform:scale(1.045)}}
+@keyframes arrive{from{opacity:.05;translate:0 12px}to{opacity:1;translate:0 0}}
+#title>*{animation:arrive .52s ease-out backwards}
+#title>:nth-child(2){animation-delay:.06s}#title>:nth-child(3){animation-delay:.13s}#title>:nth-child(4){animation-delay:.19s}
+#title button{touch-action:manipulation}
+#scene{animation:arrive .3s ease-out}
+dialog{box-shadow:0 28px 120px #0009}
+@media(max-aspect-ratio:1/1){
+ .lobby main:before{background-size:auto 60%;background-position:89% top;transform-origin:70% top}
+ .lobby main:after{background:linear-gradient(0deg,var(--base) 0%,var(--base) 40%,transparent 65%)}
+ .lobby main{align-items:end}
+ .lobby #title{margin:42svh 6vw 6svh;width:88vw;align-items:center;text-align:center}
+}
+@media(orientation:landscape) and (max-height:580px){
+ .lobby #title{margin:22px 0 22px 6vw}
+ .lobby header{top:12px;right:15px}
+ .lobby .tool{width:34px;height:34px}
+ .lobby [data-act=help]{font-size:.78rem;padding:0 11px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important}}

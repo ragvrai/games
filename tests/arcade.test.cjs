@@ -21,7 +21,7 @@ function simulate(folder, sources, body) {
     navigator:{maxTouchPoints:0},assert,Math};
   const paths=['arcade/shell.js',...sources.map(s=>folder+'/'+s+'.js')];
   const code=paths.map(p=>fs.readFileSync(p,'utf8')).join('\n').replace(/(room\(\);)?main\(\);\s*$/,'');
-  vm.runInNewContext(code+'\n'+body,context,{timeout:20000});
+  vm.runInNewContext(code+'\nartReady=true;'+body,context,{timeout:20000});
 }
 function spy(body){simulate('impersonator',['station','game'],'station=()=>{};'+body)}
 function team(body){simulate('double-trouble',['room','cast','game'],body)}
@@ -41,14 +41,14 @@ test('the courier picks up the case, can escape, and replay restores the result'
       assert.equal(state,'end');assert.equal(finalTime,timer);assert.equal(historyFrames.length,n)
     }`);
 });
-test('privacy gate and keyboard movement, three misses, timeout and correct tag',()=>{
+test('privacy gate and keyboard movement, three misses, timeout and correct body shot',()=>{
   spy(`
     start(true);assert.equal(state,'handoff');step(.25,0);assert.equal(timer,45);
     act('reveal');assert.equal(state,'brief');act('ready');keys.add('KeyD');
     let x=spy.x;step(.05,0);assert.ok(spy.x>x);
-    aim={x:spy.x,y:spy.y-15};tag();assert.equal(victor,'Hunter wins');
+    agents.splice(0,agents.length,spy);aim={x:spy.x,y:spy.y-15};fire();assert.equal(headshot,false);assert.equal(victor,'Hunter wins');
     start(true);act('reveal');act('ready');aim={x:40,y:25};
-    for(let i=0;i<3;i++){step(.4,i);tag()}
+    for(let i=0;i<3;i++){step(.4,i);fire()}
     assert.equal(spent,3);assert.equal(victor,'Spy wins');
     start(true);act('reveal');act('ready');timer=.01;step(.03,0);assert.equal(victor,'Hunter wins')
   `)
@@ -93,4 +93,29 @@ test('missed throws settle back on the floor and the timer can expire',()=>{
     assert.ok(item.asleep);assert.equal(item.y,FLOOR-30);
     time=.002;step(.01,1);assert.equal(state,'end');assert.ok(loss)
   `)
+});
+test('head hits track every disguise, direction, perspective and stride through a scaled canvas',()=>{
+ spy(`
+ for(let face=0;face<6;face++)for(let dir of [-1,1]){
+  start(false);agents.splice(0,agents.length,spy);
+  Object.assign(spy,{face,dir,x:330,y:dir>0?150:300,phase:1.4,moving:true});
+  const h=headPoint(spy);
+  canvas.onpointerdown({pointerId:1,button:0,pointerType:'mouse',clientX:h.x*1800/W,clientY:h.y*900/H});
+  assert.equal(headshot,true);assert.equal(spent,1);assert.match(ending,/Headshot/);
+  assert.equal(shots.length,1);step(1.2,0);act('replay');assert.equal(replaySpeed,.5);
+  step(1.4,0);assert.equal(state,'end')
+ }`)
+});
+test('foreground commuter blocks the spy, cooldown blocks repeat fire and touch fires on release',()=>{
+ spy(`
+ start(false);const bystander=agents.find(a=>a!==spy);
+ agents.splice(0,agents.length,spy,bystander);
+ Object.assign(spy,{x:331,y:201});Object.assign(bystander,{...spy,y:202});
+ const h=headPoint(spy);
+ const e={button:0,pointerId:3,pointerType:'touch',clientX:h.x*1800/W,clientY:h.y*900/H};
+ canvas.onpointerdown(e);assert.equal(spent,0);canvas.onpointerup(e);
+ assert.equal(spent,1);assert.ok(bystander.out);assert.equal(state,'hunt');
+ fire();assert.equal(spent,1);step(.4,0);aim=headPoint(spy);fire();
+ assert.equal(spent,2);assert.equal(headshot,true)
+ `)
 });
