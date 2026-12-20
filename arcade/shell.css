@@ -1,0 +1,48 @@
+@font-face{font-family:Inter;src:url(../dist/inter.woff2);font-weight:100 950;font-display:swap}
+*{box-sizing:border-box}
+:root{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100svh;display:grid;align-content:center;justify-items:center;overscroll-behavior:none}
+main{width:min(94vw,1420px,calc((100svh - 212px)*2));margin:16px auto 22px}
+header,.line,#controls,.buttons,.row,button,.tool,.brand{display:flex;align-items:center}
+header,.line{justify-content:space-between;gap:16px}
+header{margin-bottom:18px}h1,h2,p{margin:0}
+h1{font-size:clamp(2rem,3.6vw,3.4rem);line-height:1}
+.brand{gap:12px}#controls,.buttons,.row{gap:12px}.buttons{flex-wrap:wrap}
+button{font:inherit;color:inherit;cursor:pointer;background:var(--surface);border:var(--border);border-radius:var(--radius);justify-content:center;gap:10px;padding:14px 24px;font-size:1.06rem;font-weight:780;letter-spacing:-.025em;transition:transform .13s,background .13s,filter .13s;user-select:none;white-space:nowrap;touch-action:manipulation}
+button:hover{filter:brightness(1.1);transform:translateY(-2px)}
+button:active{transform:translateY(2px)}button:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+.ico{width:1.27em;height:1.27em;flex:none;vertical-align:middle}
+.tool{width:43px;height:43px;padding:0;border-radius:50%}
+body:not(.running) [data-act=pause]{display:none}
+.primary{background:var(--accent);color:var(--btnink)}
+#scene{position:relative;isolation:isolate;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+#dock{margin-top:24px;min-height:71px}
+#dock p,dialog p{font-size:1rem;line-height:1.48;letter-spacing:-.02em;color:var(--muted);font-weight:520}
+h2{font-weight:850;letter-spacing:-.05em;font-size:1.85rem;line-height:1.1;margin-bottom:6px}
+dialog{background:var(--bg);color:var(--ink);border:var(--border);border-radius:18px;padding:28px;width:min(92vw,485px);max-height:90svh}
+dialog::backdrop{background:#12111dac;backdrop-filter:blur(5px)}dialog p{margin:16px 0}dialog b{color:var(--ink)}dialog .buttons{margin-top:22px}
+kbd{font:750 .9rem Inter,system-ui;padding:2px 7px;display:inline-block;border:var(--border);background:var(--surface);border-radius:6px}
+[hidden]{display:none!important}
+#call{pointer-events:none;position:absolute;bottom:7%;left:50%;transform:translateX(-50%);padding:9px 16px;font-weight:800;text-align:center;font-size:clamp(.9rem,1.4vw,1.23rem);white-space:nowrap}
+#call:empty{display:none}a{color:inherit}
+@media(min-aspect-ratio: 18/10) and (min-width:901px){main{width:min(90vw,calc((100svh - 174px)*2),1550px)}header{margin-bottom:12px}#dock{margin-top:16px;min-height:54px}h1{font-size:2.3rem}}
+@media(max-width:1000px) and (orientation:portrait){main{width:95vw;margin:18px auto}#dock{margin-top:22px}#controls{gap:7px}header{gap:4px}.line{align-items:flex-start}.buttons{gap:9px}}
+@media(max-width:760px) and (orientation:portrait){
+ .line{flex-direction:column;align-items:center;text-align:center;gap:22px}
+ .tool{width:36px;height:36px;font-size:.93rem}.brand{gap:5px}h1{font-size:1.66rem}h2{font-size:1.55rem}
+ #controls{gap:5px}.buttons{justify-content:center}button{padding:12px 17px;font-size:1rem}
+ dialog{padding:20px}#dock p{font-size:.94rem}main{margin:20px auto}#dock{padding:0 8px}
+}
+@media(orientation:landscape) and (max-height:580px){
+ main{width:min(98vw,calc((100svh - 104px)*2));margin:6px auto}header{margin-bottom:6px}
+ .tool{width:29px;height:29px;font-size:.8rem}#controls{gap:6px}
+ h1{font-size:1.45rem}#dock{margin-top:10px;min-height:38px}#dock p{font-size:.79rem}h2{font-size:1.16rem;margin-bottom:2px}
+ button{font-size:.87rem;padding:8px 12px}.line,.buttons{gap:7px}
+}
+@media(max-width:440px){.tool[data-act=full]{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body.fill main{width:min(99vw,calc((100svh - 115px)*2));margin:3px auto}
+body.fill header{margin-bottom:8px}body.fill #dock{margin-top:10px;min-height:0}
+body.fill h1{font-size:1.65rem}body.fill header img{max-width:30px}
+@media(max-width:740px) and (orientation:portrait){body.fill main{width:99vw}}

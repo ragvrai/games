@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101518"><title>Impersonator · Find the spy</title><link rel="stylesheet" href="../arcade/shell.css"><link rel="stylesheet" href="style.css"><link rel="icon" href="mark.svg"></head>
+<body><main>
+<header><div class="brand"><img src="mark.svg" alt=""><h1>Impersonator</h1></div><div id="controls"></div></header>
+<div id="scene">
+<canvas width="672" height="336" id="game" aria-label="Station concourse. Aim at a commuter and click or release to tag them."></canvas>
+<div id="viewfinder"></div>
+<div class="hud"><div id="location"><i></i><span id="place"></span></div><div id="clock"></div></div>
+<div id="call" role="status"></div><div id="joy" hidden><b></b></div>
+</div>
+<div id="dock" class="line"></div>
+</main>
+<dialog id="dialog"></dialog>
+<script src="../arcade/shell.js"></script><script src="station.js"></script><script src="game.js"></script></body></html>

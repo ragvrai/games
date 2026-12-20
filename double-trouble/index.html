@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff4d7"><title>Double Trouble · One body, two players</title>
+<link rel="stylesheet" href="../arcade/shell.css"><link rel="stylesheet" href="style.css"><link rel="icon" href="bolt.svg"></head>
+<body><main>
+<header><div class="brand"><h1>Double <span>Trouble</span></h1><img src="bolt.svg" alt=""></div><div id="controls"></div></header>
+<div id="scene">
+<canvas width="1800" height="900" id="game" aria-label="Shared character in a living room. Move with A and D. Jump with W. Aim and drag items with the mouse."></canvas>
+<div class="top"><div id="time"></div><div id="task" role="status"></div><div id="count"></div></div><div id="call" role="status"></div>
+<div id="finish" hidden></div>
+</div>
+<div id="touch" hidden><button data-step="KeyA" aria-label="Move left">◀</button><button data-step="KeyD" aria-label="Move right">▶</button><button data-step="KeyW">Jump</button><button id="release">Drop</button></div>
+<div id="dock" class="line"></div>
+</main><dialog id="dialog"></dialog>
+<script src="../arcade/shell.js"></script><script src="room.js"></script><script src="cast.js"></script><script src="game.js"></script></body></html>
