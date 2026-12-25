@@ -58,7 +58,7 @@ function on(k, d) {
   else if (k === 'strike') { snd.play('strike'); stage.spark('#fff6d0', .8); stage.shakeA = 1.2; }
   else if (k === 'drum') { snd.play('drum', d.hits); stage.kick = 1; stage.shakeA = .5; stage.ripple(.8); }
   else if (k === 'audience') { body.classList.add('audience'); ui.hush(); snd.play('audience'); stage.ripple(2); input.clear(); setTimeout(() => { if (state === 'fall' && game.audience) ui.screen(ui.court(d, save), act); }, 1100); }
-  else if (k === 'ignored') { const n = d.need - game.favour; if (d.kin) ui.say(`${LORE[d.i].short} knows you, and lets you pass.`); else if (!game.short) ui.say(`${LORE[d.i].ignore} Meet ${n === 1 ? 'one more' : n + ' more'} here to be noticed.`, 5); }
+  else if (k === 'ignored') { const n = d.need - game.favour; if (d.kin) ui.say(`${LORE[d.i].short} knows you, and lets you pass.`); else if (!game.short) ui.say(`${LORE[d.i].ignore} You were ${n === 1 ? 'one meeting' : n + ' meetings'} short.`, 5); }
   else if (k === 'answered') { body.classList.remove('audience'); ui.clear(); snd.play(d.yes ? 'swear' : 'refuse'); stage.ripple(2); if (d.yes) { stage.spark(LORE[d.i].accent, .7); ui.toast(`Sworn to ${LORE[d.i].short}`, d.broken.length ? `Your oath to ${LORE[d.broken[0]].short} is broken` : LORE[d.i].boon, 3); } stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths, i => game.call(i)); snd.quiet = !!game.mods.mute; steady(); keep(); }
   else if (k === 'ground') ui.toast(game.clock.floor >= 1 ? 'The ground' : 'The ground, and you cannot stop yet', game.clock.floor >= 1 ? 'Stop time just above it' : 'Meet the last of them before it arrives', 4);
   else if (k === 'impact') { snd.play('impact'); stage.spark('#ffffff', 1.4); stage.shakeA = 3; dying = 1.1; state = 'dying'; body.classList.remove('falling'); ui.hush(); keep(); }
@@ -81,7 +81,7 @@ if (input.touch) body.classList.add('touch');
 function mute() { save.opts.sound = snd.toggle(); ui.sound(snd.on); keep(); }
 function pause() { paused = true; body.classList.add('paused'); input.clear(); ui.screen(ui.help(input.touch, save, true, game), act); wire(); }
 function wire() { for (const k of ['steady', 'calm']) { const e = $('#o-' + k); if (e) e.onchange = () => { save.opts[k] = e.checked; calmOpt(); if (state === 'fall') { game.setOaths(); steady(); } keep(); }; } }
-function home() { state = 'demo'; paused = false; body.classList.remove('falling', 'audience', 'calling', 'paused'); ui.hush(); ui.oaths([]); snd.quiet = false; demo = new Game({ save: demoSave(), build: (i, o) => stage.build(i, o), resume: (w, next) => stage.resume(w, next), emit: (k, d) => { if (k === 'enter' || k === 'rift' || k === 'back') { snd.world(d); stage.spark(LORE[d].sky[1], .5); } if (k === 'audience') setTimeout(() => demo.answer(false), 50); if (k === 'impact' || k === 'landed') demo.start('fall', 0); } }); demo.start('fall', (Math.random() * 12) | 0); demo.T = 2; stage.diver.dress([], 6); ui.screen(ui.home(save, input.touch), act); }
+function home() { state = 'demo'; paused = false; body.classList.remove('falling', 'audience', 'calling', 'paused', 'pale'); ui.hush(); ui.oaths([]); snd.quiet = false; demo = new Game({ save: demoSave(), build: (i, o) => stage.build(i, o), resume: (w, next) => stage.resume(w, next), emit: (k, d) => { if (k === 'enter' || k === 'rift' || k === 'back') { snd.world(d); stage.spark(LORE[d].sky[1], .5); } if (k === 'audience') setTimeout(() => demo.answer(false), 50); if (k === 'impact' || k === 'landed') demo.start('fall', 0); } }); demo.start('fall', (Math.random() * 12) | 0); demo.T = 2; stage.diver.dress([], 6); ui.screen(ui.home(save, input.touch), act); }
 function fall(kind, from = 0, how = {}) { ui.clear(); state = 'fall'; paused = false; moteN = 0; body.classList.remove('audience', 'calling', 'paused'); body.classList.add('falling'); game.standing = 0; game.sitting = 0; ui.hush(); ui.fit(); stage.diver.dress(save.oaths, game.clock.rank); game.start(kind, from, how); steady(); stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths, i => game.call(i)); $('#b-rewind').hidden = game.rank < REWIND_RANK; coach = kind === 'first' ? 10 : save.met[0]?.some(Boolean) ? 5 : 0; coachT = 0; if (kind === 'first') { ui.toast('You are falling', input.touch ? 'Drag to drift' : 'Move the mouse, or WASD, to drift', 3.4); ui.toast('', '', .1); } }
 function act(a, v) {
   snd.wake(); snd.play('ui');
@@ -113,7 +113,7 @@ function teach(dt) {
 // ---- the loop ----
 let last = 0; function loop(now) {
   requestAnimationFrame(loop); const raw = now - last; last = now; const dt = clamp(raw / 1000, 0, .05); const g = cur(); if (!g?.w) return; if (!document.hidden) view.pace(raw);
-  if (state === 'fall' && !paused && !game.audience) { game.update(dt, input.read(stage.cam, game.pos.y, stage.turned || 0)); teach(dt); explain(); hover(); const slow = game.clock.p > .06; if (slow !== wasSlow && game.rewind <= 0) { wasSlow = slow; snd.play(slow ? 'slow' : 'fast'); stage.ripple(slow ? 1 : .5); } if (state === 'fall') { ui.frame(game, stage.cam, dt, { depth: save.opts.steady ? 1 : input.depth, touch: input.touch }); } }
+  if (state === 'fall' && !paused && !game.audience) { game.update(dt, input.read(stage.cam, game.pos.y, stage.turned || 0)); teach(dt); explain(); hover(); const slow = game.clock.p > .06; if (slow !== wasSlow && game.rewind <= 0) { wasSlow = slow; snd.play(slow ? 'slow' : 'fast'); stage.ripple(slow ? 1 : .5); } if (state === 'fall') { ui.frame(game, stage.cam, dt, { depth: save.opts.steady ? 1 : input.depth, touch: input.touch, pale: game.i === 8 }); } body.classList.toggle('pale', game.i === 8 && state === 'fall'); }
   else {
     input.pollMenu();
     if (state === 'fall' && !paused && game.audience) game.update(dt, input.out);
@@ -129,7 +129,7 @@ let last = 0; function loop(now) {
 }
 (async () => {
   const bar = $('.boot .bar u');
-  try { await Promise.race([Promise.all([document.fonts.load('800 40px Anybody'), document.fonts.load('italic 700 40px Newsreader')]), new Promise(r => setTimeout(r, 800))]); } catch { /* system fonts will do */ }
+  try { await Promise.race([Promise.all([document.fonts.load('800 40px Anybody'), document.fonts.load('600 14px "Instrument Sans"'), document.fonts.load('italic 700 40px Newsreader')]), new Promise(r => setTimeout(r, 800))]); } catch { /* system fonts will do */ }
   await stage.warm(k => { bar.style.transform = `scaleX(${k})`; });
   body.classList.remove('loading'); home(); last = performance.now(); requestAnimationFrame(loop);
 })();

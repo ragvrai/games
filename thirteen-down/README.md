@@ -52,4 +52,4 @@ Depth is a function of world-time and nothing else, so slowing, stopping, bounci
 
 `npm test` (Node 20 or newer) plays complete falls without a screen. Progress is kept in the browser's local storage.
 
-[three.js](https://threejs.org) r180 is bundled under the MIT License. Anybody and Newsreader are bundled under the SIL Open Font License. The licences are beside the files.
+[three.js](https://threejs.org) r180 is bundled under the MIT License. Anybody, Newsreader and Instrument Sans are bundled under the SIL Open Font License. The licences are beside the files.
