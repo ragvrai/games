@@ -6,7 +6,7 @@ const hz = n => 440 * Math.pow(2, (n - 69) / 12);
 export class Sound {
   constructor() { this.on = true; this.ready = false; this.step = 0; this.acc = 0; this.i = 0; this.bus = null; this.quiet = false; this.song = [0, 2, 4, 1, 3, 0, 5, 2]; this.vol = 1.4; }
   wake() {
-    if (this.ready) { if (this.c.state === 'suspended') this.c.resume(); return; }
+    if (this.ready) { if (this.c.state !== 'running') this.c.resume().catch(() => {}); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; let c; try { c = this.c = new C(); } catch { return; } this.ready = true;
     this.out = c.createGain(); this.out.gain.value = this.on ? this.vol : 0; const lim = c.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 6; this.out.connect(lim).connect(c.destination);
     this.tape = c.createBiquadFilter(); this.tape.type = 'lowpass'; this.tape.frequency.value = 12000; this.tape.Q.value = .4; this.tape.connect(this.out);
@@ -21,7 +21,7 @@ export class Sound {
     this.drone = [0, 1, 2].map(k => { const o = c.createOscillator(), g = c.createGain(); o.type = k === 2 ? 'triangle' : 'sawtooth'; g.gain.value = k === 2 ? .12 : .035; o.connect(g); o.start(); return { o, g }; }); this.df = c.createBiquadFilter(); this.df.type = 'lowpass'; this.df.frequency.value = 420; this.dg = c.createGain(); this.dg.gain.value = 0; this.drone.forEach(d => d.g.connect(this.df)); this.df.connect(this.dg); this.dg.connect(this.music); this.dg.connect(this.verb); this.world(this.i);
   }
   toggle(v = !this.on) { this.on = v; if (this.ready) this.out.gain.setTargetAtTime(v ? this.vol : 0, this.c.currentTime, .05); return v; }
-  setSuspended(hidden) { if (!this.ready) return; if (hidden && this.c.state === 'running') this.c.suspend().catch(() => {}); else if (!hidden && this.c.state === 'suspended') this.c.resume().catch(() => {}); }
+  setSuspended(hidden) { if (!this.ready) return; if (hidden && this.c.state === 'running') this.c.suspend().catch(() => {}); else if (!hidden && this.c.state !== 'running') this.c.resume().catch(() => {}); }
   world(i, mix = -1) {                   // colliding worlds share a band: one's notes, the other's instrument
     this.i = i; this.m = mix >= 0 ? { ...LORE[i].music, voice: LORE[mix].music.voice } : LORE[i].music; this.step = 0; this.acc = 0; if (!this.ready) return; const t = this.c.currentTime, r = this.m.root - 12;
     this.drone.forEach((d, k) => d.o.frequency.setTargetAtTime(hz(r + [0, 7.05, -12][k]), t, .4)); this.df.frequency.setTargetAtTime({ air: 700, hum: 330, choir: 520 }[this.m.pad], t, .5);

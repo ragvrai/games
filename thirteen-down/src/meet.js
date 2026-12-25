@@ -226,10 +226,10 @@ export class Drum extends Meet {
 // XII: not too near, not too far.
 export class Orbit extends Meet {
   constructor(w, o) { super(w, { kind: 'orbit', vr: .95, rad: 15, inner: 6, need: 2.6, below: 34, above: 26, hw: .085, xp: 60, ...o }); }
-  tick(g, dt) {
+  tick(g, dt, dT) {
     const r = this.near(g), ok = this.engaged && r < this.rad * g.reach && r > this.inner && this.inBand(g.p); this.held = ok;
     if (ok) this.fill(g, dt / (this.need * g.quick)); else this.progress = Math.max(0, this.progress - dt * .2);
-    if (this.engaged && r < 3) { g.hurt('burned', this.at); }
+    if (dT >= 0 && this.engaged && r < 3) g.hurt('burned', this.at);
   }
   pull(g, f) { if (!this.engaged || this.state) return; const dx = this.at.x - g.pos.x, dz = this.at.z - g.pos.z, r = Math.max(5, Math.hypot(dx, dz)); const k = 150 / r * smooth(40, 10, r); f.x += dx / r * k; f.z += dz / r * k; }
   hint() { return 'Circle inside the ring'; }

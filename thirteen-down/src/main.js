@@ -41,7 +41,7 @@ function on(k, d) {
   else if (k === 'taken') { snd.play('caught'); snd.play('impact'); stage.spark('#1a0002', 1.4); dying = 1.1; state = 'dying'; body.classList.remove('falling'); ui.hush(); keep(); }
   else if (k === 'hour') { snd.play('hour'); stage.shakeA = 1; ui.queue = []; ui.toastT = .01; ui.gapT = 0; ui.toast('The Hour is coming', save.seen.hourTold ? '' : 'Let go', save.seen.hourTold ? 1.8 : 3.4); save.seen.hourTold = 1; }
   else if (k === 'escaped') { snd.play('fast'); ui.toast('It lost you', '', 1.4); }
-  else if (k === 'caught') { snd.play('caught'); stage.hit = 1; stage.shakeA = 2.4; stage.spark('#3a0004', 1.1); ui.toast('The Hour took two seconds', '', 2.4); }
+  else if (k === 'caught') { snd.play('caught'); stage.hit = 1; stage.shakeA = 2.4; stage.spark('#3a0004', 1.1); ui.toast(d > 1.5 ? 'The Hour took two seconds' : 'The Hour caught you', '', 2.4); }
   else if (k === 'riftnear') { if (!save.seen.hole) { save.seen.hole = 1; ui.toast('Something is down that hole', '', 3.4); } }
   else if (k === 'rift') { snd.world(d); snd.play('enter'); stage.spark(LORE[d].sky[1], .8); stage.ripple(2); stage.kick = 1.4; ui.title(d, true, -1, game.hole > 1 ? `Through, ${game.hole} worlds deep` : 'Through a rift'); if (game.hole === 1 && !save.seen.holeTold) { save.seen.holeTold = 1; ui.toast('There’s another', '', 2.6); } }
   else if (k === 'loop') { save.seen.loop = 1; snd.play('back'); snd.play('note', 3 - d); stage.spark('#7fd0ff', .5); stage.ripple(1.6); stage.kick = 1.2; d && save.seen.loopTold ? 0 : ui.toast(d ? 'That’s you, just ahead' : 'The door has closed', '', d ? 2.6 : 1.4); save.seen.loopTold = 1; }
@@ -59,7 +59,7 @@ function on(k, d) {
   else if (k === 'strike') { snd.play('strike'); stage.spark('#fff6d0', .8); stage.shakeA = 1.2; }
   else if (k === 'drum') { snd.play('drum', d.hits); stage.kick = 1; stage.shakeA = .5; stage.ripple(.8); }
   else if (k === 'audience') { body.classList.add('audience'); ui.hush(); snd.play('audience'); stage.ripple(2); input.clear(); setTimeout(() => { if (state === 'fall' && game.audience) ui.screen(ui.court(d, save), act); }, 1100); }
-  else if (k === 'ignored') { const n = d.need - game.favour; if (d.kin) ui.say(`${LORE[d.i].short} let${d.i === 9 ? '' : 's'} you pass.`); else if (!game.short) ui.say(`${LORE[d.i].short} didn’t see you.`, 5); }
+  else if (k === 'ignored') { if (d.kin) ui.say(`${LORE[d.i].short} let${d.i === 9 ? '' : 's'} you pass.`); else if (!game.short) ui.say(`${LORE[d.i].short} didn’t see you.`, 5); }
   else if (k === 'answered') { body.classList.remove('audience'); ui.clear(); snd.play(d.yes ? 'swear' : 'refuse'); stage.ripple(2); if (d.yes) { stage.spark(LORE[d.i].accent, .7); ui.toast(`Sworn to ${mid(d.i)}`, d.broken.length ? `${LORE[d.broken[0]].short} won’t forget it` : '', 3); } stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths, i => game.call(i)); snd.quiet = !!game.mods.mute; steady(); keep(); }
   else if (k === 'ground') ui.toast('The ground', '', 4);
   else if (k === 'impact') { snd.play('impact'); stage.spark('#ffffff', 1.4); stage.shakeA = 3; dying = 1.1; state = 'dying'; body.classList.remove('falling'); ui.hush(); keep(); }
@@ -89,15 +89,20 @@ function act(a, v) {
   if (a === 'skip') { save.first = false; keep(); fall('fall', 0); }
   else if (a === 'fall') fall(save.first ? 'first' : 'fall', 0); else if (a === 'resume' || a === 'from') fall('fall', +v); else if (a === 'blink') fall('blink', 0); else if (a === 'collide') fall('fall', 0, { collide: true }); else if (a === 'endless') fall('fall', (Math.random() * 12) | 0, { endless: true, collide: Math.random() < .5 }); else if (a === 'strange') ui.screen(ui.strange(save), act); else if (a === 'well') { if (state !== 'demo') home(); ui.screen(ui.well(save), act); }
   else if (a === 'journal') ui.screen(ui.journal(save, state === 'fall'), act); else if (a === 'back') { if (state === 'fall') pause(); else act('help'); }
-  else if (a === 'help') { ui.screen(ui.help(input.touch, save, false), act); wire(); } else if (a === 'home') home(); else if (a === 'quit') { keep(); home(); } else if (a === 'resume-now') { paused = false; body.classList.remove('paused'); ui.clear(); }
+  else if (a === 'help') { ui.screen(ui.help(input.touch, save, false), act); wire(); } else if (a === 'home') home(); else if (a === 'quit') { if (game.endless && game.mode === 'fall') game.end('left'); keep(); home(); } else if (a === 'resume-now') { paused = false; body.classList.remove('paused'); ui.clear(); }
   else if (a === 'swear' || a === 'refuse') game.answer(a === 'swear'); else if (a === 'sit' || a === 'leave') { if (a === 'sit') game.sitting = .001; ui.screen(ui.after(a === 'sit', game.stats, save), act); }
 }
 for (const b of document.querySelectorAll('#tools button')) b.addEventListener('click', () => b.blur());   // so Space goes back to being time
+// A key held since before a screen opened must not press whatever that screen has focused.
+let pressed = null; const presses = e => e.key === ' ' || e.key === 'Enter';
+addEventListener('keydown', e => { if (!presses(e)) return; if (!e.repeat) pressed = e.target; else if (e.target.closest?.('#screen')) e.preventDefault(); }, true);
+addEventListener('keyup', e => { if (presses(e) && e.target !== pressed && e.target.closest?.('#screen')) e.preventDefault(); }, true);
 $('#b-skip').onclick = () => act('skip');
-addEventListener('keydown', e => { if (e.code === 'Enter' && !e.repeat && state === 'fall' && !paused && game.kind === 'first') act('skip'); });
+addEventListener('keydown', e => { if (e.code === 'Enter' && !e.repeat && !e.target.closest?.('button') && state === 'fall' && !paused && game.kind === 'first') act('skip'); });
 $('#b-pause').onclick = () => { snd.wake(); if (state === 'fall' && !game.audience) paused ? act('resume-now') : pause(); }; $('#b-sound').onclick = () => { snd.wake(); mute(); }; $('#b-rewind').onclick = () => game.tryRewind();
 addEventListener('pointerdown', () => snd.wake()); addEventListener('keydown', () => snd.wake());
-document.addEventListener('visibilitychange', () => { snd.setSuspended(document.hidden); if (document.hidden && state === 'fall' && !paused && !game.audience) pause(); });
+addEventListener('pagehide', () => { if (state === 'fall') keep(); });
+document.addEventListener('visibilitychange', () => { snd.setSuspended(document.hidden); if (document.hidden && state === 'fall') keep(); if (document.hidden && state === 'fall' && !paused && !game.audience) pause(); });
 
 // ---- a quiet voice for the first few minutes ----
 function explain() {
@@ -122,7 +127,7 @@ let last = 0; function loop(now) {
     input.pollMenu();
     if (state === 'fall' && !paused && game.audience) game.update(dt, input.out);
     else if (state === 'demo') { const o = bot.drive(demo, dt); demo.update(dt, o); const w = 100 + 46 * clamp(demo.p, -.3, 1); ui.w += (w - ui.w) * (1 - Math.exp(-dt * 3)); document.documentElement.style.setProperty('--w', ui.w.toFixed(1)); }
-    else if (state === 'dying') { dying -= dt; view.fx.uFade.value = clamp(1.2 - dying * 1.4, 0, 1); if (dying <= 0) { state = 'over'; ui.screen(game.mode === 'taken' ? ui.taken(game.stats, game, save) : ui.crash(game.stats, save, game.kind === 'first'), act); } }
+    else if (state === 'dying') { dying -= dt; view.fx.uFade.value = clamp(1.2 - dying * 1.4, 0, 1); if (dying <= 0) { state = 'over'; ui.screen(game.mode === 'taken' ? ui.taken(game.stats, game, save) : ui.crash(game.stats, save, game.kind === 'first', game.kind === 'blink' ? 'blink' : game.collide ? 'collide' : 'fall'), act); } }
     else if (state === 'standing') { standing += dt; const s = game.standing = clamp(standing / 3, 0, 1), y0 = -game.w.len + 2.02; game.pos.y += (y0 - game.pos.y) * (1 - Math.exp(-dt * 1.7)); let tx = .6, tz = -2; if (game.sitting) { game.sitting = Math.min(1, game.sitting + dt * .55); tx = 3.62; tz = -7.95; } game.pos.x += (tx - game.pos.x) * dt * (game.sitting ? 1.8 : .8) * s; game.pos.z += (tz - game.pos.z) * dt * (game.sitting ? 1.8 : .8) * s; const damp = Math.exp(-dt * 3); game.vel.x *= damp; game.vel.z *= damp; game.clock.p = 1; game.focus = null; game.w.update(game, dt, 0); }
   }
   if (state !== 'dying' && state !== 'over') view.fx.uFade.value = 0;

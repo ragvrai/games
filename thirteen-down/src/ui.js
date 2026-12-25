@@ -49,7 +49,7 @@ export class UI {
   advice(g, f) {
     const floor = g.clock.floor, d = f.near(g); if (f.hw > 1) return f.hint();
     if (f.kind === 'duet' && g.rank < REWIND_RANK) return 'Needs two of you. Come back when you can rewind';
-    if (f.kind === 'duet' && !f.both) return f.ready ? (this.touch ? 'Now tap Rewind' : 'Now press R to rewind') : f.hint(); if (f.p > floor + f.hw) return `Lives at ${pace(f.tempo)}. You can't go that slow yet`; if (f.p < -.02 && !g.clock.canHaste) return `Lives at ${f.tempo}x. You can't go that fast yet`;
+    if (f.kind === 'duet' && !f.both) return f.ready ? (this.touch ? 'Now tap Rewind' : 'Now press R to rewind') : f.hint(); if (f.p > floor + f.hw) return `Lives at ${pace(f.tempo)}. You can’t go that slow yet`; if (f.p < -.02 && !g.clock.canHaste) return `Lives at ${f.tempo}x. You can’t go that fast yet`;
     if (g.p < f.p - f.hw && !(f.kind === 'pollen' && g.p < 0)) return g.p < 0 ? (this.touch ? 'Too fast. Bring the dial down' : 'Too fast. Let go of F') : 'Slow down'; if (g.p > f.p + f.hw) return f.p + f.hw < 0 ? (this.touch ? 'Too slow. Push the dial up' : 'Too slow. Hold F to hurry') : 'Too slow. Ease off'; if (!f.held && f.kind !== 'gate' && f.kind !== 'wind' && f.kind !== 'pluck' && d > f.rad) return 'Closer'; return f.held && f.kind === 'meet' ? 'Stay with it' : f.hint();
   }
   // The dial: ordinary time at the top, stillness at the bottom, and whoever is near marked on it.
@@ -91,9 +91,9 @@ export class UI {
     const n = s.oaths.length, slot = Math.min(MAX_OATHS, n - (s.oaths.includes(rv) ? 1 : 0) + 1), row = (a, b, c = '') => `<span><i class="${c}">${a}</i><em>${esc(b)}</em></span>`;
     return `<section class="court"><div><h2>${esc(l.sov)}</h2><q>${esc(l.says)}</q><div class="deal"><button class="yes" data-a="swear" style="--a:${i === 8 ? '#ffffff' : i === 6 ? '#28b0b8' : l.accent};--on:${dark(l.accent) && i !== 8 && i !== 6 ? '#fff' : '#120a06'}"><b>Swear to ${esc(mid(i))}</b>${row('+', l.boon)}${row('−', l.burden)}${row(slot, `${CALLS[i]}, once a world`, 'key')}${broke >= 0 ? row('×', `Ends your oath to ${mid(broke)}`) : ''}</button><button class="no" data-a="refuse" data-focus><b>Keep falling</b>${row('+', '70 experience')}</button></div><p class="fine">${n} of ${MAX_OATHS} oaths held</p></div></section>`;
   }
-  crash(st, s, first) {
+  crash(st, s, first, again = 'fall') {
     if (first) return `<section class="end hard"><div><h2>You hit the ground.</h2><p>You passed 117 people on the way down.</p><div class="row"><button class="go" data-a="fall" data-focus>Slower this time</button></div></div></section>`;
-    const r = this.rankAt(s.xp); return `<section class="end hard"><div><h2>You hit the ground.</h2><p>${this.goal(s)}</p>${this.sum(st, r)}<div class="row"><button class="go" data-a="fall" data-focus>Fall again</button><button class="alt" data-a="well">Choose a world</button><button class="alt" data-a="home">Quit</button></div></div></section>`;
+    const r = this.rankAt(s.xp); return `<section class="end hard"><div><h2>You hit the ground.</h2><p>${this.goal(s)}</p>${this.sum(st, r)}<div class="row"><button class="go" data-a="${again}" data-focus>Fall again</button><button class="alt" data-a="well">Choose a world</button><button class="alt" data-a="home">Quit</button></div></div></section>`;
   }
   rankAt(xp) { let r = 1; while (r < TOP && xp >= xpFor(r + 1)) r++; return r; }
   sum(st, r) { return `<div class="sum"><div><b>${span(st.real)}</b><span>real time</span></div><div><b>${span(st.world)}</b><span>game time</span></div><div><b>${st.met}</b><span>met</span></div><div><b>${r}</b><span>rank, out of 13${r > st.rank0 ? ` (up ${r - st.rank0})` : ''}</span></div><div><b>${pace(st.slowest)}</b><span>slowest speed</span></div></div>`; }

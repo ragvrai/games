@@ -77,11 +77,11 @@ export class Stage {
     this.view.r.compile(this.scene, this.cam);
   }
   build(i, o) {
-    this.view.skip(4);
+    this.view.skip(4); this.twin?.root.removeFromParent();      // it borrows the diver's geometry, which must outlive this world
     const w = new World(i, o), old = this.w; if (old) { if (o.hold && !o.chain) old.group.removeFromParent(); else old.dispose(); } if (!o.hold && this.kept2) { this.kept2.dispose(); this.kept2 = null; } if (o.hold && !o.chain) this.kept2 = old; this.show(w, !!old, o.back ?? o.next ?? i + 1); return w;
   }
   // Coming back out of a rift: the world was only set aside.
-  resume(w, next = w.i + 1) { this.view.skip(3); this.kept2 = null; const old = this.w; if (old && old !== w) old.dispose(); this.show(w, true, next); }
+  resume(w, next = w.i + 1) { this.view.skip(3); this.twin?.root.removeFromParent(); this.kept2 = null; const old = this.w; if (old && old !== w) old.dispose(); this.show(w, true, next); }
   show(w, soft, next = w.i + 1) {
     this.dismiss();
     const i = w.i; this.w = w; this.scene.add(w.group);

@@ -45,7 +45,7 @@ export class Game {
   get tempo() { return this.clock.now * (this.audience || this.calling || this.hold > 0 ? 0 : 1); }
   get rank() { return this.clock.rank; }
   start(kind, from = 0, { collide = false, endless = false } = {}) {                  // 'first': thirty seconds, all thirteen, no brakes. 'fall': thirty seconds each. 'blink': the first fall, with brakes.
-    this.collide = collide; this.endless = endless; this.depth = 0; this.lives = LIVES; this.dizzy = 0; this.stash = null; this.streak = 0; this.vertigo = 0; this.debt = 0; this.hunt = null; this.kind = kind; this.short = kind !== 'fall'; this.clock = new Clock(this.save.xp); this.clock.locked = kind === 'first';
+    this.keepPath(); this.trace = null; this.collide = collide; this.endless = endless; this.depth = 0; this.lives = LIVES; this.dizzy = 0; this.stash = null; this.streak = 0; this.vertigo = 0; this.debt = 0; this.hunt = null; this.kind = kind; this.short = kind !== 'fall'; this.clock = new Clock(this.save.xp); this.clock.locked = kind === 'first';
     this.setOaths(); this.clock.breath = this.clock.cap;
     this.stats = { real: 0, world: 0, met: 0, motes: 0, hits: 0, grazes: 0, slowest: 1, rifts: 0, taken: 0, calls: 0, worlds: 0, from, xp0: this.save.xp, rank0: this.clock.rank, sworn: [] };
     this.pos.x = this.pos.z = 0; this.vel.x = this.vel.z = 0; this.mode = 'fall'; this.after = -1; this.enter(from);
@@ -95,7 +95,7 @@ export class Game {
   }
   leaveRift() { const S = this.stash; this.stash = null; Object.assign(this, S); this.pos.y = -this.T * this.w.V; this.safe = 1.2; this.clock.shake = this.w.shake || 0; this.resume?.(this.w, this.endless ? this.nextI : this.i + 1); this.emit('back', this.i); }
   // The path you took is kept, so that next time you can fall beside yourself.
-  keepPath() { if (this.w && this.trace?.length > 60 && !this.short && !this.stash && !this.endless) (this.save.paths ||= {})[this.i] = Array.from({ length: this.trace.length }, (_, k) => this.trace[k] || [0, 0]).flat(); }
+  keepPath() { if (this.w && this.trace?.length > 60 && !this.short && !this.stash && !this.endless) { this.save.paths ||= {}; let at = [0, 0]; this.save.paths[this.i] = Array.from({ length: this.trace.length }, (_, k) => at = this.trace[k] || at).flat(); } }
   pastAt(T, out = _p) { const a = this.past; if (!a) return null; const f = T * 6, i = Math.floor(f); if (i * 2 + 3 >= a.length) return null; const k = f - i; out.x = (a[i * 2] * (1 - k) + a[i * 2 + 2] * k) / 10; out.z = (a[i * 2 + 1] * (1 - k) + a[i * 2 + 3] * k) / 10; return out; }
   // ---- the Hour: it does not live in your time, so slowing down does not slow it ----
   toll(dt) {
@@ -104,7 +104,7 @@ export class Game {
     if (!this.hunt) { if (c.p > .05 && !(this.focus?.kind === 'duet') && this.vertigo <= 0) this.debt += dt * (.25 + c.p); if (this.debt > DEBT / (this.endless ? 1.5 + this.depth * .1 : 1) && this.T > 1.5 && this.T < this.w.dur * .72) { this.hunt = { h: 62, age: 0 }; this.emit('hour'); } return; }
     const h = this.hunt; h.age += dt; h.h += (this.w.V * c.now * Math.max(0, this.flow) - (this.endless ? this.w.V * (.34 + .045 * this.depth) : 21)) * dt; if (this.rewind > 0) h.h += 30 * dt;
     if (h.h > 120) { this.hunt = null; this.debt = 0; this.gain(40); this.emit('escaped'); }
-    else if (h.h < 3) { this.hunt = null; this.debt = 0; this.stats.taken += 2; const to = Math.min(this.T + 2, Math.max(this.T, (this.w.sovT || this.w.dur * .78) - .05)); this.T = to; this.pos.y = -to * this.w.V; this.lastSlot = Math.floor(to * 60); this.safe = 1.6; this.stun = .8; c.breath = 0; c.winded = true; c.p = Math.min(c.p, .05); this.streak = 0; this.emit('caught'); if (this.endless && --this.lives <= 0) this.end('taken'); }
+    else if (h.h < 3) { this.hunt = null; this.debt = 0; const to = Math.min(this.T + 2, Math.max(this.T, (this.w.sovT || this.w.dur * .78) - .05)), lost = to - this.T; this.stats.taken += lost; this.T = to; this.pos.y = -to * this.w.V; this.lastSlot = Math.floor(to * 60); this.safe = 1.6; this.stun = .8; c.breath = 0; c.winded = true; c.p = Math.min(c.p, .05); this.streak = 0; this.emit('caught', lost); if (this.endless && --this.lives <= 0) this.end('taken'); }
   }
   get left() { return Math.max(0, this.w.dur - this.T); }
   met(e, quiet = false) {
@@ -141,7 +141,7 @@ export class Game {
     if (this.audience) { w.update(this, dt, 0); return; }
     if (this.calling) { const q = this.calling; q.t += dt; w.update(this, dt, 0); if (q.t >= 1.7) { this.calling = null; this.answerCall(q.i); } return; }
     this.lure -= dt; this.free -= dt; this.hold = Math.max(0, this.hold - dt); this.echoes = this.echoes.filter(e => !e.mirror || (e.left -= dt) > 0);
-    this.vertigo = Math.max(0, this.vertigo - dt); this.toll(dt); this.safe -= dt; this.stun -= dt; this.swapT -= dt;
+    this.vertigo = Math.max(0, this.vertigo - dt); this.toll(dt); if (this.mode !== 'fall') return; this.safe -= dt; this.stun -= dt; this.swapT -= dt;
     // ---- time ----
     let dT;
     if (this.rewind > 0) { const s = Math.min(this.rewind, dt * 2.4); this.rewind -= s; dT = -s; if (this.rewind <= 0) this.emit('rewound'); }

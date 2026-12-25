@@ -256,3 +256,18 @@ test('a loop door puts you above yourself, with everyone back and the Hour gone,
     for (let k = 0; k < 3; k++) { const left = q.left; g.hunt = { h: 90, age: 0 }; let t = 0; while (q.left === left && t < 20) { g.update(dt, { to: q }); t += dt; } assert.equal(q.left, left - 1, LORE[i].name); near(g.T, -q.y / 60 - 2.5, .1); assert.equal(g.hunt, null); assert.ok(g.echoes[g.echoes.length - 1].at(g.T + .5), 'you are already there'); }
     while (g.T < -q.y / 60 + .3) g.update(dt, { to: q }); assert.equal(q.left, 0); } assert.ok(seen >= 9, `${seen} worlds have doors`);
 });
+
+test('the path you leave behind has no jumps to the middle, and other kinds of fall leave none', () => {
+  const on = { x: 1, z: 0, hold: 0 }, go = (g, n) => { for (let i = 0; i < n; i++) g.update(1 / 60, on); };
+  const g = newGame(); g.start('fall', 4); go(g, 400); g.hunt = { h: 2, age: 0 }; go(g, 600); g.keepPath(); const p = g.save.paths[4];
+  for (let i = 12; i < p.length / 2; i++) assert.ok(p[i * 2] || p[i * 2 + 1], `point ${i}`);
+  const e = newGame(); e.start('fall', 4, { endless: true }); go(e, 900); e.start('fall', 0); assert.deepEqual(Object.keys(e.save.paths), []);
+});
+test('nothing else happens once the Hour has taken you, and it counts only the time it took', () => {
+  const g = newGame(); g.start('fall', 4, { endless: true }); g.lives = 1; g.hunt = { h: 2, age: 0 }; g.update(1 / 60, { x: 0, z: 0, hold: 0 }); assert.equal(g.mode, 'taken'); assert.equal(g.log.at(-1)[0], 'taken');
+  const l = newGame(); l.start('fall', 4); l.T = l.w.sovT + .5; l.hunt = { h: 2, age: 0 }; l.toll(0); assert.equal(l.stats.taken, 0);
+});
+test('a star does not burn you while you are rewinding past it', () => {
+  const g = newGame({ ...blankSave(), xp: 9000 }); g.start('fall', 11); const e = g.w.encs.find(q => q.kind === 'orbit'); g.T = e.Te + .2; e.place(g.T); g.pos.x = e.at.x; g.pos.z = e.at.z; g.pos.y = -g.T * g.w.V;
+  e.update(g, 1 / 60, -1); assert.equal(g.stats.hits, 0); e.update(g, 1 / 60, .01); assert.equal(g.stats.hits, 1);
+});

@@ -29,10 +29,10 @@ Serve this folder over HTTP (`python3 -m http.server 8000`) and open it. It need
 - **Loop doors.** In at the amber ring, out at the blue one above it, falling past the you from a moment ago.
 - **The Hour** comes for anyone who takes too much time. It moves in real time, so slowing down only slows you. Outfall it, or lose two seconds.
 - **Vertigo** follows four meetings without a miss, then five, then more: time costs nothing and everything counts double.
-- **Fealty.** Meet three people in a world and its sovereign offers an oath: one boon, one burden. You can serve three. Rivals cannot be served together, and a broken oath is remembered. Once in every world you can call on each one you serve, and they come, whatever world you are in.
+- **Oaths.** Meet three people in a world and its sovereign offers an oath: one boon, one burden. You can serve three. Rivals cannot be served together, and a broken oath is remembered. Once in every world you can call on each one you serve, and they come, whatever world you are in.
 - **Down** changes its mind once in most worlds. Up on the screen stays up for you.
 - Every sovereign who knows you comes to watch you land.
-- Landing unlocks three stranger falls: all thirteen worlds in thirty seconds, this time with your hands on the dial, one where the worlds have collided, and Bottomless, which gets faster until the Hour has caught you three times.
+- Landing unlocks three other ways down: all thirteen worlds in thirty seconds, this time with your hands on the dial, one where the worlds have collided, and Bottomless, which gets faster until the Hour has caught you three times.
 
 Pause for two options: a steady dial that stops on people by itself (on by default), and a calm camera without shake, blur, zoom, kaleidoscope or turning over.
 
