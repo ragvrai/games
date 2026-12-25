@@ -11,7 +11,7 @@ export class World {
     this.dur = short ? FALL_SECONDS / 13 : FALL_SECONDS; this.V = short ? 110 : FALL; this.len = this.dur * this.V;
     this.group = this.root = new T.Group(); this.motes = []; this.obs = []; this.encs = []; this.ticks = []; this.env = makeEnv(this.lore);
     this.weather = { color: '#ffffff', size: .05, n: 500, alpha: .6, fall: 0, glow: 0, shape: 0 };
-    const def = this.def = WORLDS_BUILD[i]; this.sovT = short ? 0 : this.dur * .865;
+    const def = this.def = WORLDS_BUILD[i]; this.sovT = short || !def.sovereign ? 0 : this.dur * .865;   // nobody rules Home
     this.placeFolk(def); this.flipT = this.short ? 1e9 : (this.encs[3].Te + this.encs[4].Te) / 2; def.build(this);
     this.sov = null; if (def.sovereign && !short) { const s = this.sov = def.sovereign(this) || null; if (s) { s.group.position.set(0, -this.len * .865, 0); this.group.add(s.group); } }
     this.encs.forEach(e => this.dressFolk(e)); this.trails(def.mote || {});
