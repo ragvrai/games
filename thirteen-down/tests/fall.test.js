@@ -93,7 +93,7 @@ test('a sovereign notices three meetings, and a broken oath raises the price', (
 });
 
 test('no obstacle sits on top of a meeting, and there is always a way past', () => {
-  for (let i = 0; i < 13; i++) { const g = newGame(save(9999), 21); g.start('fall', i); for (const o of g.w.obs) { const T = -o.y / g.w.V; let free = 0; for (let a = 0; a < 24; a++) for (const r of [6, 14, 22, 28]) if (o.test(Math.cos(a / 24 * 6.283) * r, Math.sin(a / 24 * 6.283) * r, T) > 1.5) free++; assert.ok(free > 20, `${LORE[i].name}: ${o.why} blocks the way`); } }
+  for (let i = 0; i < 13; i++) { const g = newGame(save(9999), 21); g.start('fall', i); for (const o of g.w.obs) { const T = -o.y / g.w.V; if (o.path) Object.assign(o, o.path(T)); for (const e of g.w.encs) if (e.vr && Math.abs(T - e.Te) < e.win) { const p = e.place(T, {}); assert.ok(o.test(p.x, p.z, T) > 4, `${o.why} runs into ${e.name}`); } let free = 0; for (let a = 0; a < 24; a++) for (const r of [6, 14, 22, 28]) if (o.test(Math.cos(a / 24 * 6.283) * r, Math.sin(a / 24 * 6.283) * r, T) > 1.5) free++; assert.ok(free > 20, `${LORE[i].name}: ${o.why} blocks the way`); } }
 });
 
 test('every file the page names exists', () => {

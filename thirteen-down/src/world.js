@@ -30,13 +30,14 @@ export class World {
   // keep the way clear at the very start, the very end, and around the audience
   clear(y) { const d = -y; return d < this.len * .05 + 14 || d > this.len * .82; }
   // no obstacle may sit where you have to be to meet somebody
-  fair(o) {
-    const T = -o.y / this.V; for (const e of this.encs) { if (e.vr) { if (Math.abs(T - e.Te) > e.win * 1.2) continue; const p = e.place(T, {}); if (o.test(p.x, p.z, T) < 4.5) return null; }
+  // things that move bring a path(T), so they are judged by where they will be, not where they start
+  fair(o, path) {
+    const T = -o.y / this.V; if (path) { o.path = path; Object.assign(o, path(T)); } for (const e of this.encs) { if (e.vr) { if (Math.abs(T - e.Te) > e.win * 1.2) continue; const p = e.place(T, {}); if (o.test(p.x, p.z, T) < 4.5) return null; }
       else for (const q of e.steps ? e.steps.map(s => s.right) : e.items || (e.first ? [e.first, e.match] : [e.goal ? { ...e.goal, y: e.at.y } : e.at])) if (o.y > q.y - 6 && o.y < q.y + 34 && o.test(q.x, q.z, T) < 4.5) return null; }
     this.obs.push(o); return o;
   }
-  disc(x, y, z, r, why) { if (this.clear(y)) return null; const o = { x, y, z, r, why, test: (px, pz) => Math.hypot(px - o.x, pz - o.z) - o.r }; return this.fair(o); }
-  bar(x, y, z, hx, hz, rot, why) { if (this.clear(y)) return null; const o = { x, y, z, rot, why, test: (px, pz) => { const c = Math.cos(o.rot), s = Math.sin(o.rot), dx = px - o.x, dz = pz - o.z, u = Math.abs(dx * c - dz * s) - hx, v = Math.abs(dx * s + dz * c) - hz; return u < 0 && v < 0 ? Math.max(u, v) : Math.hypot(Math.max(u, 0), Math.max(v, 0)); } }; return this.fair(o); }
+  disc(x, y, z, r, why, path) { if (this.clear(y)) return null; const o = { x, y, z, r, why, test: (px, pz) => Math.hypot(px - o.x, pz - o.z) - o.r }; return this.fair(o, path); }
+  bar(x, y, z, hx, hz, rot, why, path) { if (this.clear(y)) return null; const o = { x, y, z, rot, why, test: (px, pz) => { const c = Math.cos(o.rot), s = Math.sin(o.rot), dx = px - o.x, dz = pz - o.z, u = Math.abs(dx * c - dz * s) - hx, v = Math.abs(dx * s + dz * c) - hz; return u < 0 && v < 0 ? Math.max(u, v) : Math.hypot(Math.max(u, 0), Math.max(v, 0)); } }; return this.fair(o, path); }
   plate(y, test, why) { if (this.clear(y)) return null; const o = { x: 0, y, z: 0, test, why }; this.obs.push(o); return o; }
   // is this spot free of other obstacles and people?
   free(y, gap) { return !this.obs.some(o => Math.abs(o.y - y) < gap); }

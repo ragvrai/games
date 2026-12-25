@@ -73,9 +73,9 @@ export class Stage {
     this.wm.uniforms.uStretch.value = Math.min(3.2, L.tempo * w.V * .022) * (this.wm.uniforms.uShape.value > 1.5 ? .25 : 1);
     // ---- camera: straight down at speed, level with the world when it slows ----
     this.aud += ((g.audience ? 1 : 0) - this.aud) * (1 - Math.exp(-dt * 2.2)); this.kick = Math.max(0, this.kick - dt * 2.5); this.shakeA = Math.max(0, this.shakeA - dt * 1.8);
-    const slow = smooth(0, .8, L.p), tall = this.cam.aspect < .8 ? 1 : 0, pitch = lerp(1.14, .74, slow) + (g.fov || 0), dist = lerp(10.5, 8.6, slow) + tall * 4 + this.wide;
-    const px = g.pos.x, py = g.pos.y, pz = g.pos.z, C = _a.set(px * .93, py + Math.sin(pitch) * dist + .6, pz * .95 + Math.cos(pitch) * dist);
-    const T0 = _b.set(px * .97, py - Math.sin(pitch) * 9 + .4, pz * .97 - Math.cos(pitch) * 9);
+    const slow = smooth(0, .8, L.p), tall = this.cam.aspect < .8 ? 1 : 0, pitch = lerp(1.14, .74, slow) + (g.fov || 0), dist = lerp(10.5, 8.6, slow) + tall * 4 + (w.def.twin ? 5 + tall * 7 : 0) + this.wide;
+    const px = g.pos.x, py = g.pos.y, pz = g.pos.z, fx0 = w.def.twin ? .22 : .94, C = _a.set(px * fx0, py + Math.sin(pitch) * dist + .6, pz * fx0 + Math.cos(pitch) * dist);
+    const T0 = _b.set(px * (fx0 + .03), py - Math.sin(pitch) * 9 + .4, pz * (fx0 + .03) - Math.cos(pitch) * 9);
     if (this.aud > .001 && w.sov) { const s = w.sov, a = smooth(0, 1, this.aud), e = this.view.r.domElement.width / this.view.r.domElement.height < .8 ? 1.9 : 1; _c.set(px + 6.4 / e, py - .6, pz + 11 * e); C.lerp(_c, a); _c.set(s.look[0], s.group.position.y + s.look[1] - 25, s.look[2]); T0.lerp(_c, a); }
     if (g.standing) { const a = smooth(0, 1, g.standing); _c.set(px + 4, py + 1.6, pz + 9); C.lerp(_c, a); _c.set(px * .6, py + 3, pz - 12); T0.lerp(_c, a); if (g.sitting) { const b = smooth(0, 1, g.sitting); _c.set(px + 4.1, py + 1.8, pz + 8.2); C.lerp(_c, b); _c.set(px - 2.2, py + 2.2, pz - 8); T0.lerp(_c, b); } }
     this.cam.position.copy(C); this.cam.up.set(0, 1, 0); this.cam.lookAt(T0);

@@ -6,12 +6,12 @@ const IRID = `c=mix(c,.55+.45*cos(6.28318*(dot(N,V)*1.1+vW.y*.01+vec3(0.,.33,.67
 const iris = (k = 1) => IRID.replace('IK', k.toFixed(2));
 const MIRROR = `vec3 rd=reflect(-V,N); float bd=fbm(rd.xz*3.+rd.y*2.+vec2(uT*.05,0.)); col=mix(vec3(.72,.80,.90),vec3(1.),smoothstep(.25,.7,bd)); col=mix(col,vec3(.12,.14,.2),smoothstep(.62,.66,fract(rd.y*3.+bd))*.35);`;
 export default {
-  twin: true, fog: .0044,
+  twin: true, fog: .0040,
   weather: { color: '#9fb4d0', size: .05, n: 460, alpha: .7, shape: 1 }, mote: { color: '#ff5fa8' },
   deco: { decl: `float fac(vec2 p){vec2 q=vec2(p.x+p.y*.577,p.y*1.155);vec2 i=floor(q),f=fract(q);float t=step(f.y,f.x);return h21(i*2.+t);}`, body: `
     float dn=smoothstep(-.1,.5,-d.y); float z;ZOOM(z,fac,.05) c*=mix(1.,.90+.20*z,dn); vec2 g=d.xz/max(-d.y,.1); c=mix(c,c*(.55+.55*cos(6.28318*(z*1.2+length(g)*.4+vec3(0.,.33,.67)))*.5+.5),.13*dn);
     float a=atan(d.x,d.z)*3.8197; vec2 e=abs(fract(vec2(a,d.y*6.))-.5); c*=1.-.07*smoothstep(.47,.5,max(e.x,e.y))*(1.-dn);` },
-  folk: () => [{ kind: 'gate', tempo: .4, hw: .2, x: 13, z: 4 }, { tempo: .3, vr: .72 }, { kind: 'gate', tempo: .35, x: -15, z: -8 }, { tempo: .22, vr: .72, sway: 3 }, { kind: 'gate', tempo: .3, x: 12, z: -12, both: true }, { tempo: .13, vr: .72, sway: 3 }, { kind: 'gate', tempo: .25, x: -11, z: 14, both: true }, { tempo: .04, vr: .7, xp: 75 }],
+  folk: () => [{ kind: 'gate', tempo: .4, hw: .2, x: 8.5, z: 2 }, { tempo: .3, vr: .72 }, { kind: 'gate', tempo: .35, x: -9, z: -6 }, { tempo: .22, vr: .72, sway: 3 }, { kind: 'gate', tempo: .3, x: 8, z: -7, both: true }, { tempo: .13, vr: .72, sway: 3 }, { kind: 'gate', tempo: .25, x: -8, z: 8, both: true }, { tempo: .04, vr: .7, xp: 75 }],
   folkMat: { post: iris(.5) },
   dress(e, w, m) {
     if (e.kind === 'gate') { const g = new T.Group(), u = { uK: { value: 0 } }; g.add(mesh(kit().add('torus', [5.6, .42, 10, 48], { c: '#101522', r: [Math.PI / 2, 0, 0] }).add('torus', [6.6, .12, 6, 48], { c: '#101522', r: [Math.PI / 2, 0, 0] }).build(), w.mat({ post: iris(.6) })));
