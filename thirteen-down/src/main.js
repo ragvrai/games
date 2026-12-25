@@ -1,6 +1,6 @@
 import { View } from './view.js';
 import { Stage } from './stage.js';
-import { Game, blankSave, STEP } from './game.js';
+import { Game, blankSave, convert, STEP, STREAK } from './game.js';
 import { UI, pace } from './ui.js';
 import { Input } from './input.js';
 import { Sound } from './sound.js';
@@ -9,7 +9,7 @@ import { LORE } from './lore.js';
 import { RANKS, TOP, REWIND_RANK, HASTE_RANK, clamp } from './time.js';
 
 const KEY = 'thirteen-down', $ = s => document.querySelector(s), body = document.body;
-let save = blankSave(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 1) save = { ...save, ...s }; } catch { /* a private window keeps nothing, and that is fine */ }
+let save = blankSave(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 1) save = { ...save, ...convert({ curve: 120, ...s }) }; } catch { /* a private window keeps nothing, and that is fine */ }
 save.opts ||= { sound: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, steady: false };
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* see above */ } };
 
@@ -19,15 +19,24 @@ stage = new Stage(view); stage.calm = save.opts.calm;
 let state = 'boot', demo = null, bot = new Bot(.95), paused = false, dying = 0, standing = 0, coach = 0, coachT = 0, wasSlow = false, moteN = 0;
 const demoSave = () => ({ ...blankSave(), xp: 1500, first: false });
 
-const game = new Game({ save, build: (i, o) => stage.build(i, o), emit: on });
+const game = new Game({ save, build: (i, o) => stage.build(i, o), resume: w => stage.resume(w), emit: on });
 const cur = () => state === 'demo' ? demo : game;
 const calmOpt = () => { stage.calm = save.opts.calm; };
 
 // ---- what happens when things happen ----
 function on(k, d) {
   if (state !== 'fall') return;
-  if (k === 'enter') { ui.title(d, game.short); snd.world(d); if (d !== game.stats.from || game.stats.real > .1) { snd.play('enter'); stage.spark(LORE[d].sky[1], .55); stage.ripple(1.2); } snd.quiet = !!game.mods.mute; keep(); }
+  if (k === 'enter') { ui.title(d, game.short, game.w.mix); snd.world(d, game.w.mix); ui.streak(game.streak); if (d !== game.stats.from || game.stats.real > .1) { snd.play('enter'); stage.spark(LORE[d].sky[1], .55); stage.ripple(1.2); } snd.quiet = !!game.mods.mute; keep(); }
   else if (k === 'met') { snd.play('met'); stage.ripple(1); stage.kick = 1; stage.spark(LORE[game.i].accent, .16); if (d.line !== '.') ui.say(d.line, 5.5); else ui.say('It looks at you. It was never not looking.', 5); if (coach < 4) coach = 4; }
+  else if (k === 'streak') ui.streak(d);
+  else if (k === 'vertigo') { ui.streak(STREAK); snd.play('vertigo'); stage.ripple(2); stage.kick = 1.6; ui.toast('Vertigo', 'Time is free. Everything counts double', 2.6); }
+  else if (k === 'hour') { snd.play('hour'); stage.shakeA = 1; ui.queue = []; ui.toastT = .01; ui.toast('The Hour has noticed you', save.seen.hour ? 'Let go. Fall' : 'It wants back the time you took. Let go of time and outfall it', save.seen.hour ? 1.8 : 3.4); save.seen.hour = 1; }
+  else if (k === 'escaped') { snd.play('fast'); ui.toast('You outfell it', '', 1.4); }
+  else if (k === 'caught') { snd.play('caught'); stage.hit = 1; stage.shakeA = 2.4; stage.spark('#3a0004', 1.1); ui.toast('The Hour took two seconds', 'They were yours', 2.4); }
+  else if (k === 'riftnear') { if (!save.seen.rift) { save.seen.rift = 1; ui.toast('A rift', 'There is another world in that hole. Aim for it', 3.4); } }
+  else if (k === 'rift') { snd.world(d); snd.play('enter'); stage.spark(LORE[d].sky[1], .8); stage.ripple(2); stage.kick = 1.4; ui.title(d, true, -1, 'Through a rift'); }
+  else if (k === 'back') { snd.world(d, game.w.mix); snd.play('back'); stage.spark(LORE[d].sky[1], .7); stage.ripple(2); ui.title(d, true, -1, 'Back, and nobody noticed'); }
+  else if (k === 'self') { snd.play('note', 4); stage.ripple(.8); ui.say('That is you, from last time. You nod. You nod back.', 4.5); }
   else if (k === 'mote') snd.mote(moteN++);
   else if (k === 'note') snd.play('note', d);
   else if (k === 'sour') snd.play('sour');
@@ -35,7 +44,7 @@ function on(k, d) {
   else if (k === 'graze') { snd.play('graze'); stage.kick = .5; }
   else if (k === 'winded') { snd.play('winded'); ui.toast('Out of breath', 'Time runs until you get it back', 1.8); }
   else if (k === 'rank') { snd.play('rank'); stage.ripple(1.6); stage.spark('#ffb52e', .3); stage.diver.dress(save.oaths, d); ui.el.rank.classList.remove('up'); void ui.el.rank.offsetWidth; ui.el.rank.classList.add('up'); ui.toast(`Rank ${d}`, d === TOP ? 'You can stop time completely' : `You can slow time to ${pace(RANKS[d])}`, 2.8); if (d === REWIND_RANK) { ui.toast('You can rewind', input.touch ? 'Tap Rewind to take back a few seconds' : 'Press R to take back a few seconds', 4); $('#b-rewind').hidden = false; } if (d === HASTE_RANK) ui.toast('You can hurry', input.touch ? 'Push the dial above 1x' : 'Hold F to fall at double speed', 4); keep(); }
-  else if (k === 'rewind') { snd.play('rewind'); }
+  else if (k === 'rewind') { snd.play('rewind'); if (!save.seen.echo) { save.seen.echo = 1; ui.toast('An echo', 'It will do again exactly what you just undid', 3.6); } }
   else if (k === 'norewind') ui.toast('Not enough breath to rewind', '', 1.4);
   else if (k === 'strike') { snd.play('strike'); stage.spark('#fff6d0', .8); stage.shakeA = 1.2; }
   else if (k === 'drum') { snd.play('drum', d.hits); stage.kick = 1; stage.shakeA = .5; stage.ripple(.8); }
@@ -60,11 +69,11 @@ if (input.touch) body.classList.add('touch');
 function mute() { save.opts.sound = snd.toggle(); ui.sound(snd.on); keep(); }
 function pause() { paused = true; input.clear(); ui.screen(ui.help(input.touch, save, true), act); wire(); }
 function wire() { for (const k of ['steady', 'calm']) { const e = $('#o-' + k); if (e) e.onchange = () => { save.opts[k] = e.checked; calmOpt(); if (state === 'fall') { game.setOaths(); steady(); } keep(); }; } }
-function home() { state = 'demo'; paused = false; body.classList.remove('falling', 'audience'); ui.hush(); ui.oaths([]); snd.quiet = false; demo = new Game({ save: demoSave(), build: (i, o) => stage.build(i, o), emit: (k, d) => { if (k === 'enter') { snd.world(d); stage.spark(LORE[d].sky[1], .5); } if (k === 'audience') setTimeout(() => demo.answer(false), 50); if (k === 'impact' || k === 'landed') demo.start('fall', 0); } }); demo.start('fall', (Math.random() * 12) | 0); demo.T = 2; stage.diver.dress([], 6); ui.screen(ui.home(save, input.touch), act); }
-function fall(kind, from = 0) { ui.clear(); state = 'fall'; paused = false; moteN = 0; body.classList.remove('audience'); body.classList.add('falling'); game.standing = 0; game.sitting = 0; ui.hush(); ui.fit(); stage.diver.dress(save.oaths, game.clock.rank); game.start(kind, from); steady(); stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths); $('#b-rewind').hidden = game.rank < REWIND_RANK; coach = kind === 'first' ? 10 : save.met[0]?.some(Boolean) ? 5 : 0; coachT = 0; if (kind === 'first') { ui.toast('You are falling', input.touch ? 'Drag to drift' : 'Move the mouse, or WASD, to drift', 3.4); ui.toast('', '', .1); } }
+function home() { state = 'demo'; paused = false; body.classList.remove('falling', 'audience'); ui.hush(); ui.oaths([]); snd.quiet = false; demo = new Game({ save: demoSave(), build: (i, o) => stage.build(i, o), resume: w => stage.resume(w), emit: (k, d) => { if (k === 'enter' || k === 'rift' || k === 'back') { snd.world(d); stage.spark(LORE[d].sky[1], .5); } if (k === 'audience') setTimeout(() => demo.answer(false), 50); if (k === 'impact' || k === 'landed') demo.start('fall', 0); } }); demo.start('fall', (Math.random() * 12) | 0); demo.T = 2; stage.diver.dress([], 6); ui.screen(ui.home(save, input.touch), act); }
+function fall(kind, from = 0, collide = false) { ui.clear(); state = 'fall'; paused = false; moteN = 0; body.classList.remove('audience'); body.classList.add('falling'); game.standing = 0; game.sitting = 0; ui.hush(); ui.fit(); stage.diver.dress(save.oaths, game.clock.rank); game.start(kind, from, collide); steady(); stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths); $('#b-rewind').hidden = game.rank < REWIND_RANK; coach = kind === 'first' ? 10 : save.met[0]?.some(Boolean) ? 5 : 0; coachT = 0; if (kind === 'first') { ui.toast('You are falling', input.touch ? 'Drag to drift' : 'Move the mouse, or WASD, to drift', 3.4); ui.toast('', '', .1); } }
 function act(a, v) {
   snd.wake(); snd.play('ui');
-  if (a === 'fall') fall(save.first ? 'first' : 'fall', 0); else if (a === 'resume' || a === 'from') fall('fall', +v); else if (a === 'blink') fall('blink', 0); else if (a === 'well') { if (state !== 'demo') home(); ui.screen(ui.well(save), act); }
+  if (a === 'fall') fall(save.first ? 'first' : 'fall', 0); else if (a === 'resume' || a === 'from') fall('fall', +v); else if (a === 'blink') fall('blink', 0); else if (a === 'collide') fall('fall', 0, true); else if (a === 'well') { if (state !== 'demo') home(); ui.screen(ui.well(save), act); }
   else if (a === 'help') { ui.screen(ui.help(input.touch, save, false), act); wire(); } else if (a === 'home') home(); else if (a === 'quit') { keep(); home(); } else if (a === 'resume-now') { paused = false; ui.clear(); }
   else if (a === 'swear' || a === 'refuse') game.answer(a === 'swear'); else if (a === 'sit' || a === 'leave') { if (a === 'sit') game.sitting = .001; ui.screen(ui.after(a === 'sit', game.stats, save), act); }
 }
@@ -92,7 +101,7 @@ let last = 0; function loop(now) {
   if (!(paused && state === 'fall')) stage.frame(g, dt);
   else stage.view.render(stage.scene);
   const s = ui.el.stick, k = input.stick; s.style.display = k && state === 'fall' ? 'block' : 'none'; if (k) { s.style.left = k.x0 + 'px'; s.style.top = k.y0 + 'px'; s.firstChild.style.transform = `translate(${k.x * 36}px,${k.y * 36}px)`; }
-  snd.tick(dt, { playing: state === 'fall' && !paused, tempo: paused ? 0 : g.tempo, dial: clamp(g.audience ? .8 : g.p, 0, 1), back: g.rewind > 0, near: !!g.focus?.held });
+  snd.tick(dt, { playing: state === 'fall' && !paused, tempo: paused ? 0 : g.tempo, dial: clamp(g.audience ? .8 : g.p, 0, 1), back: g.rewind > 0, near: !!g.focus?.held || g.vertigo > 0, hunt: g.hunt ? g.hunt.h : -1, rush: g.vertigo > 0 ? 1.5 : 1 });
 }
 (async () => {
   const bar = $('.boot .bar u'); await stage.warm(k => { bar.style.transform = `scaleX(${k})`; }); try { await Promise.race([Promise.all([document.fonts.load('800 40px Anybody'), document.fonts.load('italic 500 30px Newsreader')]), new Promise(r => setTimeout(r, 2500))]); } catch { /* system fonts will do */ }

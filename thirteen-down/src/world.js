@@ -6,19 +6,29 @@ import { KINDS, Meet } from './meet.js';
 import { WORLDS_BUILD } from './worlds/index.js';
 
 export class World {
-  constructor(i, { short = false, first = false, met = {}, seed = (Math.random() * 1e9) | 0 } = {}) {
-    this.i = i; this.lore = LORE[i]; this.short = short; this.first = first; this.met = met; this.rng = rng(seed);
+  constructor(i, { short = false, first = false, met = {}, mix = -1, wild = false, seed = (Math.random() * 1e9) | 0 } = {}) {
+    this.i = i; this.lore = LORE[i]; this.short = short; this.first = first; this.met = met; this.mix = mix; this.wild = wild; this.thin = mix >= 0 ? .62 : 1; this.rng = rng(seed);
     this.dur = short ? FALL_SECONDS / 13 : FALL_SECONDS; this.V = short ? 110 : FALL; this.len = this.dur * this.V;
     this.group = this.root = new T.Group(); this.motes = []; this.obs = []; this.encs = []; this.ticks = []; this.env = makeEnv(this.lore);
     this.weather = { color: '#ffffff', size: .05, n: 500, alpha: .6, fall: 0, glow: 0, shape: 0 };
     const def = this.def = WORLDS_BUILD[i]; this.sovT = short || !def.sovereign ? 0 : this.dur * .865;   // nobody rules Home
-    this.placeFolk(def); this.flipT = this.short ? 1e9 : (this.encs[3].Te + this.encs[4].Te) / 2; def.build(this);
+    this.placeFolk(def); this.flipT = this.short ? 1e9 : this.encs[4].Te - 1.26; def.build(this); if (mix >= 0) this.collide(mix);
+    if (!short && i < 12) this.tear();
     this.sov = null; if (def.sovereign && !short) { const s = this.sov = def.sovereign(this) || null; if (s) { s.group.position.set(0, -this.len * .865, 0); this.group.add(s.group); } }
     this.encs.forEach(e => this.dressFolk(e)); this.trails(def.mote || {});
     this.obs.sort((a, b) => b.y - a.y);
   }
+  // Another world's furniture falls into this one, under this one's light. Its sovereign drifts past, lost.
+  collide(j) {
+    const def = WORLDS_BUILD[j]; def.build(this); if (!def.sovereign) return; const s = def.sovereign(this); s.group.position.set(0, -this.len * .43, 6); this.group.add(s.group); s.group.rotation.z = .16; this.tick((g, dt) => { const near = Math.abs(s.group.position.y - g.pos.y) < 620; s.group.visible = near; if (near) s.update?.(g, dt); });
+  }
+  // A rift: a hole with somewhere else in it, set between two meetings.
+  tear() {
+    const r = this.rng, k = 1 + r.i(5), a = this.encs[k], b = this.encs[k + 1]; let to; do to = r.i(12); while (to === this.i || to === this.i + 1 || to === this.mix); const [x, z] = this.polar(9, 17); this.rift = { to, x, z, r: 6.5, y: -(a.depth + b.depth) / 2 - (a.above > 40 ? 34 : 0), used: false };
+    const q = this.rift; this.obs = this.obs.filter(o => o.y < q.y - 25 || o.y > q.y + 45 || o.test(q.x, q.z, -o.y / this.V) > 9);
+  }
   // ---- numbers scaled to how deep this world is ----
-  n(k) { return Math.max(1, Math.round(k * (this.len + 260) / 2060)); }
+  n(k) { return Math.max(1, Math.round(k * this.thin * (this.len + 260) / 2060)); }
   y(a = 30, b = 230) { return a - this.rng() * (this.len + a + b); }
   polar(r0, r1, a = this.rng() * TAU) { const r = Math.sqrt(this.rng.r(r0 * r0, r1 * r1)); return [Math.cos(a) * r, Math.sin(a) * r, a, r]; }
   mat(o) { return mat(this.env, o); }
@@ -43,7 +53,7 @@ export class World {
   free(y, gap) { return !this.obs.some(o => Math.abs(o.y - y) < gap); }
 
   placeFolk(def) {
-    const list = def.folk(this), r = this.rng;
+    const list = [...def.folk(this), { kind: 'duet' }], r = this.rng;
     if (this.short) { if (this.first) return; const s = { ...list[1], kind: 'meet' }; this.encs.push(new Meet(this, { ...s, idx: 1, depth: this.len * .55, vr: .86, need: .7, x: r.r(-9, 9), z: r.r(-9, 9), name: this.lore.folk[1][0], line: this.lore.folk[1][1] })); return; }
     const a = this.len * .075, b = this.len * .77, gap = (b - a) / list.length;
     list.forEach((s, i) => { const [x, z] = this.polar(5, 17); const K = KINDS[s.kind || 'meet'];
@@ -51,7 +61,7 @@ export class World {
   }
   dressFolk(e) {
     const m = e.mat = mat(this.env, { phase: true, ...(this.def.folkMat || {}) }); e.ph = m.uniforms.uPh; e.solid = m.uniforms.uSolid;
-    const o = this.def.dress(e, this, m); if (o) { e.obj = o; this.group.add(o); }
+    const o = e.kind === 'duet' ? dressDuet(e, this) : this.def.dress(e, this, m); if (o) { e.obj = o; this.group.add(o); }
   }
   trails(o) {
     const r = this.rng, col = o.color || this.lore.accent; const step = this.short ? 11 : 7.5, stops = [{ x: 0, z: 0, d: this.short ? 20 : 40 }];
@@ -59,6 +69,7 @@ export class World {
     stops.push({ x: r.r(-14, 14), z: r.r(-14, 14), d: this.len - 30 });
     for (let k = 0; k < stops.length - 1; k++) { const A = stops[k], B = stops[k + 1], n = Math.floor((B.d - A.d) / step), curl = r.r(5, 13), ph = r.r(0, TAU), w = r.sign() * r.r(.7, 1.3);
       for (let j = 1; j < n; j++) { if (Math.floor(j / 9) % 2 && !this.short) continue; const t = j / n, bulge = Math.sin(t * Math.PI); this.motes.push({ x: A.x + (B.x - A.x) * t + Math.cos(ph + t * 5 * w) * curl * bulge, z: A.z + (B.z - A.z) * t + Math.sin(ph + t * 5 * w) * curl * bulge, y: -(A.d + (B.d - A.d) * t), got: 0 }); } }
+    if (this.wild) for (let s = 0; s < 3; s++) for (let j = 0; j < 26; j++) { const a = s * TAU / 3 + j * .16, q = 12 - j * .28; this.motes.push({ x: Math.cos(a) * q, z: Math.sin(a) * q, y: -(24 + j * 8.4), got: 0 }); }
     const g = o.geo || kit().add('oct', [.42], { c: '#fff', g: .9, s: [1, 1.5, 1] }).build();
     const m = this.mat({ flat: true, local: `float gone=A.x; float sp=uT*2.+A.y*6.28; p.xz=rot(sp)*p.xz; n.xz=rot(sp)*n.xz; p*=(1.-gone)*(1.+.25*sin(uReal*5.+A.y*9.)); p.y+=sin(uT*3.+A.y*20.)*.25;`, color: o.shade || '' });
     const list = this.motes; const ims = scatter(this.group, g, m, list.length, (p, i) => { const q = list[i]; p.x = q.x; p.y = q.y; p.z = q.z; p.c = o.colors ? hex(o.colors[i % o.colors.length]) : hex(col); p.a = [0, r(), 0, 0]; p.mote = q; p.s = o.size || 1; });
@@ -78,5 +89,12 @@ export class World {
     const y = g.pos.y; for (const c of this.group.children) if (c.isInstancedMesh) c.visible = c.userData.y0 < y + 160 && c.userData.y1 > y - 760;
   }
   dispose() { this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.group.removeFromParent(); }
+}
+// Two landing lights, a ribbon between them, and someone waiting in the middle.
+function dressDuet(e, w) {
+  const g = new T.Group(), acc = w.lore.accent, u = [0, 1].map(() => ({ uOn: { value: 0 } })), base = w.mat({}); const pad = kit().add('torus', [e.rad, .22, 8, 44], { c: '#ffffff', g: .35, r: [Math.PI / 2, 0, 0] }).add('torus', [e.rad * .62, .09, 6, 36], { c: acc, g: .6, r: [Math.PI / 2, 0, 0] }).build(), beam = kit().add('cyl', [e.rad, e.rad, 26, 36, true], { c: '#ffffff' }).build();
+  const pads = u.map(v => { const q = new T.Group(); q.add(mesh(pad, base)); const b = mesh(beam, w.mat({ blend: 'add', uniforms: v, decl: 'uniform float uOn;', color: 'alpha=(.05+.55*step(.5,uOn))*(.5-vP.y/26.)*(.7+.3*sin(vP.y*2.-uReal*6.)); col=uOn>1.5?vec3(.55,.9,1.):mix(vec3(1.),vec3(1.,.85,.5),step(.5,uOn)); glow=.6;' }), [0, 13, 0]); b.renderOrder = 3; q.add(b); g.add(q); return q; });
+  const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40 * TAU, d = 1 + Math.sin(t) ** 2; pts.push([Math.cos(t) / d * 3.4, 0, Math.sin(t) * Math.cos(t) / d * 3.4]); } const heart = mesh(kit().add('tube', [pts, .32, 90, 8], { c: acc, g: .8 }).add('sph', [.8, 16, 12], { c: '#ffffff', g: .7, p: [2.1, 0, 0] }).add('sph', [.8, 16, 12], { c: '#ffffff', g: .7, p: [-2.1, 0, 0] }).build(), base); g.add(heart);
+  e.show = q => { pads.forEach((p, k) => { const s = e.spots[k]; p.position.set(s.x, s.y, s.z); u[k].uOn.value = e.state === 1 ? 1 : e.lit[k]; }); heart.position.set(e.at.x, e.at.y + (e.state === 1 ? e.joy * 6 : 0), e.at.z); heart.rotation.set(Math.sin(q.T) * .4, U.uReal.value * (.6 + 3 * e.progress), 0); heart.scale.setScalar(1 + e.progress * .8); }; return g;
 }
 export { T, U, TAU, kit, mat, mesh, scatter, hex, one, clamp, smooth };

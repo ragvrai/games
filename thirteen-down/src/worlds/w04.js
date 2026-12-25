@@ -37,7 +37,7 @@ export default {
     const G = [gear(1, .72, 28, 5, .2, .12, '#fff', '#ccc'), gear(1, .55, 16, 4, .22, .16, '#fff', '#ccc'), gear(1, .82, 44, 7, .14, .08, '#fff', '#ccc')].map(k => k.build());
     G.forEach((geo, j) => w.scatter(geo, gm, w.n(95), o => { [o.x, o.z] = w.polar(44, 150); o.y = w.y(); o.s = r.r(6, 30); o.rx = r() < .6 ? Math.PI / 2 + r.r(-.1, .1) : r.r(-.3, .3); o.rz = 0; o.ry = r() < .5 ? r.r(0, TAU) : 0; o.a = [r(), r.sign() * 8 / o.s, 0, 0]; o.c = r.pick(['#e0a840', '#f3e6c6', '#d9714a', '#5fae98', '#e0a840']); }, { margin: 20 }));
     // the great wheels you fall through
-    const big = gear(35, 27, 60, 4, 4.2, 1.6).build(), N = w.short ? 0 : w.encs.length + 1, sol = w.mat({});
+    const big = gear(35, 27, 60, 4, 4.2, 1.6).build(), N = w.short || w.mix === 3 ? 0 : w.encs.length + 1, sol = w.mat({});
     for (let i = 0; i < N; i++) { const y = -(w.encs[Math.min(i, N - 2)].depth + (i < N - 1 ? -.5 : .5) * (w.encs[1].depth - w.encs[0].depth)), a0 = r.r(0, TAU), om = r.sign() * r.r(.4, .9), cx = r.r(-5, 5), cz = r.r(-5, 5), th = T => a0 + om * T;
       const ob = w.plate(y, (x, z, t) => { const dx = x - cx, dz = z - cz, ro = Math.hypot(dx, dz); let d = Math.min(27 - ro, ro - 4.2); if (ro < 28) { const a = Math.atan2(dz, dx); for (let k = 0; k < 4; k++) { let q = a - th(t) - k * TAU / 4; q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q) < 1.5) d = Math.min(d, Math.abs(Math.sin(q)) * ro - 1.5); } } return d; }, 'a gear'); if (!ob) continue;
       const q = w.add(mesh(big, sol, [cx, y, cz])); q.rotation.x = Math.PI / 2; w.tick(g => { q.rotation.z = th(g.T); q.visible = Math.abs(g.pos.y - y) < 500; }); }

@@ -15,13 +15,15 @@ export class View {
     this.bright = pass(`uniform sampler2D t;uniform vec2 px;void main(){vec3 c=(texture2D(t,v+px*vec2(-1,-1)).rgb+texture2D(t,v+px*vec2(1,-1)).rgb+texture2D(t,v+px*vec2(-1,1)).rgb+texture2D(t,v+px*vec2(1,1)).rgb)*.25;c=min(c,vec3(6.));gl_FragColor=vec4(max(c-1.,0.)*.9,1.);}`, { t: { value: null }, px: { value: new T.Vector2() } });
     this.down = pass(`uniform sampler2D t;uniform vec2 px;void main(){vec3 c=texture2D(t,v).rgb*4.;c+=texture2D(t,v+px*vec2(-1,-1)).rgb+texture2D(t,v+px*vec2(1,-1)).rgb+texture2D(t,v+px*vec2(-1,1)).rgb+texture2D(t,v+px*vec2(1,1)).rgb;gl_FragColor=vec4(c/8.,1.);}`, { t: { value: null }, px: { value: new T.Vector2() } });
     this.up = pass(`uniform sampler2D t,b;uniform vec2 px;void main(){vec3 c=(texture2D(t,v+px*vec2(-1,0)).rgb+texture2D(t,v+px*vec2(1,0)).rgb+texture2D(t,v+px*vec2(0,1)).rgb+texture2D(t,v+px*vec2(0,-1)).rgb)*.17+(texture2D(t,v+px*vec2(-.7,-.7)).rgb+texture2D(t,v+px*vec2(.7,-.7)).rgb+texture2D(t,v+px*vec2(-.7,.7)).rgb+texture2D(t,v+px*vec2(.7,.7)).rgb)*.08;gl_FragColor=vec4(c+texture2D(b,v).rgb,1.);}`, { t: { value: null }, b: { value: null }, px: { value: new T.Vector2() } });
-    this.fx = { t: { value: null }, b: { value: null }, uC: { value: new T.Vector2(.5, .4) }, uD: { value: new T.Vector2(.5, .5) }, uRush: { value: 0 }, uSlow: { value: 0 }, uRip: { value: 9 }, uRipA: { value: 0 }, uFlash: { value: new T.Vector4(1, 1, 1, 0) }, uBack: { value: 0 }, uHit: { value: 0 }, uAsp: { value: 1 }, uReal: U.uReal, uFade: { value: 0 } };
-    this.final = pass(`uniform sampler2D t,b;uniform vec2 uC,uD;uniform float uRush,uSlow,uRip,uRipA,uBack,uHit,uAsp,uReal,uFade;uniform vec4 uFlash;${NOISE}
+    this.fx = { t: { value: null }, b: { value: null }, uC: { value: new T.Vector2(.5, .4) }, uD: { value: new T.Vector2(.5, .5) }, uRush: { value: 0 }, uSlow: { value: 0 }, uRip: { value: 9 }, uRipA: { value: 0 }, uFlash: { value: new T.Vector4(1, 1, 1, 0) }, uBack: { value: 0 }, uHit: { value: 0 }, uAsp: { value: 1 }, uReal: U.uReal, uFade: { value: 0 }, uKal: { value: 0 }, uHunt: { value: 0 } };
+    this.final = pass(`uniform sampler2D t,b;uniform vec2 uC,uD;uniform float uRush,uSlow,uRip,uRipA,uBack,uHit,uAsp,uReal,uFade,uKal,uHunt;uniform vec4 uFlash;${NOISE}
 void main(){
   vec2 u=v; vec2 a=vec2(uAsp,1.);
   // the ripple that goes out when time changes its mind
   vec2 q=(u-uD)*a; float r=length(q); float w=exp(-pow((r-uRip*1.5)*7.,2.))*uRipA; w*=smoothstep(.10,.30,r); u-=q/max(r,.001)/a*w*.045;
   if(uBack>.01){float ln=floor(v.y*140.);u.x+=(h11(ln+floor(uReal*20.))-.5)*.02*uBack;}
+  // vertigo: past arm's length, the world folds into a slowly turning kaleidoscope
+  float kr=length((v-uD)*a),km=0.; if(uKal>.01){float ka=atan((v.y-uD.y),(v.x-uD.x)*uAsp)+uReal*.22; float seg=6.28318/8.; float fa=abs(mod(ka,seg)-seg*.5); float rr=kr*(.62+.16*sin(uReal*.9)); vec2 ku=vec2(cos(fa+.5+uReal*.1),sin(fa+.5+uReal*.1))*rr/a+uD; ku=abs(mod(ku,2.)-1.); ku=1.-abs(1.-ku); km=uKal*smoothstep(.20,.42,kr+.03*sin(ka*8.)); u=mix(u,ku,step(.5,km+(h21(gl_FragCoord.xy)-.5)*.5)); }
   vec2 dir=u-uC; float m=smoothstep(.12,.85,length(dir*a));
   float s=uRush*.055*m; float ca=.0025*uSlow+.006*uHit+.004*uBack+w*.01;
   vec3 c=vec3(0.); float j=h21(gl_FragCoord.xy+fract(uReal)*61.);
@@ -35,6 +37,8 @@ void main(){
   c=mix(c,c*c*(3.-2.*min(c,1.)),.18);
   float vg=dot((v-.5)*vec2(1.,.9),(v-.5)*vec2(1.,.9)); c*=1.-vg*(.42+.55*uSlow);
   c+=(j-.5)*.018;
+  if(km>.01){vec3 hu=.5+.5*cos(6.28318*(kr*1.6-uReal*.35+vec3(0.,.33,.67)));c=mix(c,c*(.55+1.1*hu),km*.75);c+=hu*.10*km;}
+  if(uHunt>.01){float hv=smoothstep(.25,.95,length((v-.5)*vec2(1.25,1.15))*1.35+uHunt*.35);float g2=dot(c,vec3(.33));c=mix(c,vec3(g2)*vec3(1.05,.55,.5),uHunt*.55);c=mix(c,vec3(.10,.0,.01),hv*uHunt*(.75+.12*sin(uReal*9.)));}
   c=mix(c,uFlash.rgb,uFlash.a); c*=1.-uFade;
   gl_FragColor=vec4(c,1.);
 }`, this.fx);

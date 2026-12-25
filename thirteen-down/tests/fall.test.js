@@ -10,9 +10,9 @@ const still = { x: 0, z: 0, hold: 0 }, dt = 1 / 60;
 const save = xp => ({ ...blankSave(), first: false, xp });
 const near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m || ''} expected about ${b}, got ${a}`);
 
-test('there are thirteen worlds with eight people in each', () => {
+test('there are thirteen worlds with nine people in each', () => {
   assert.equal(LORE.length, 13); assert.equal(WORLDS, 13);
-  for (const l of LORE) { assert.equal(l.folk.length, 8); assert.ok(l.law && l.sov && l.says); }
+  for (const l of LORE) { assert.equal(l.folk.length, 9); assert.ok(l.law && l.sov && l.says); }
   assert.equal(new Set(LORE.map(l => l.name)).size, 13);
 });
 
@@ -44,7 +44,7 @@ test('breath runs out, and time runs on until it returns', () => {
 test('everyone in every world can be met', () => {
   const met = LORE.map(() => new Set());
   for (let seed = 1; seed <= 6; seed++) { const s = save(xpFor(TOP)); run(newGame(s, seed), 'fall', { skill: 1 }); for (const i in s.met) s.met[i].forEach((v, k) => v && met[i].add(k)); }
-  met.forEach((m, i) => assert.equal(m.size, 8, `${LORE[i].name}: missing ${LORE[i].folk.filter((_, k) => !m.has(k)).map(f => f[0])}`));
+  met.forEach((m, i) => assert.equal(m.size, 9, `${LORE[i].name}: missing ${LORE[i].folk.filter((_, k) => !m.has(k)).map(f => f[0])}`));
 });
 
 test('nobody can be met at full speed, except in the garden', () => {
@@ -72,9 +72,39 @@ test('a person with ordinary reactions can manage the landing', () => {
 });
 
 test('rewinding goes back up the way you came and gives people a second chance', () => {
-  const g = newGame(save(xpFor(6))); g.start('fall', 1); while (g.T < 6) { g.update(dt, { x: Math.sin(g.T * 3), z: 0 }); } const e = g.w.encs.find(e => e.state === -1); assert.ok(e, 'somebody was missed');
+  const g = newGame(save(xpFor(6))); g.start('fall', 1); while (g.T < 6) { g.update(dt, { x: Math.sin(g.T * 3), z: 0 }); } const e = g.w.encs.findLast(e => e.state === -1); assert.ok(e, 'somebody was missed');
   while (g.T < e.Te + 1.4) g.update(dt, { x: Math.sin(g.T * 3), z: 0 }); const T0 = g.T, x0 = g.pos.x, b = g.clock.breath; assert.equal(g.tryRewind(), true); assert.ok(g.clock.breath < b); while (g.rewind > 0) g.update(dt, still);
   near(T0 - g.T, 2.6, .1); assert.notEqual(x0, g.pos.x); assert.equal(e.state, 0); assert.equal(newGame(save(0)).tryRewind(), false);
+});
+
+test('an echo repeats exactly what you undid, and some people need both of you', () => {
+  const g = newGame(save(9999), 3); g.start('fall', 1); while (g.T < 5) g.update(dt, { x: Math.sin(g.T * 4), z: Math.cos(g.T * 3) }); const T1 = g.T, was = [...g.history]; g.tryRewind(); assert.equal(g.echoes.length, 1); while (g.rewind > 0) g.update(dt, still);
+  const e = g.echoes[0]; for (const T of [2.6, 3.5, 4.8]) { const i = Math.floor(T * 60) * 2; near(e.at(T).x, was[i], .8); near(e.at(T).z, was[i + 1], .8); } assert.equal(e.at(T1 + .5), null); assert.equal(e.at(1), null);
+  const s = save(9999); run(newGame(s, 5), 'fall', { skill: 1 }); const pairs = Object.values(s.met).filter(m => m[8]).length; assert.ok(pairs >= 9, `met ${pairs} pairs`);
+  const h = newGame(save(9999), 5); h.start('fall', 1); const d = h.w.encs[8]; h.T = d.Te - 1.3; while (h.T < d.Te + 1.2) h.update(dt, { to: { x: d.spots[0].x, z: d.spots[0].z }, want: d.p }); assert.notEqual(d.state, 1, 'nobody can do it alone');
+});
+
+test('a rift drops you somewhere else and brings you back to the same moment', () => {
+  for (let i = 0; i < 12; i++) { const g = newGame(save(4000), 30 + i); g.start('fall', i); const r = g.w.rift, w = g.w, met = g.w.encs; assert.ok(r && r.to !== i && r.to < 12); g.T = -r.y / g.w.V - .2; g.pos.x = r.x; g.pos.z = r.z; const T = g.T; let n = 0; while (!g.stash && n++ < 60) g.update(dt, { to: r }); assert.ok(g.stash, `${LORE[i].name}: fell in`); assert.equal(g.i, r.to); assert.equal(g.tryRewind(), false);
+    let t = 0; while (g.stash && t < 20) { g.update(dt, still); t += dt; } near(t, 30 / 13, .1); assert.equal(g.i, i); assert.equal(g.w, w); assert.equal(g.w.encs, met); near(g.T, T + .2, .1); assert.ok(!g.save.met[r.to]); assert.equal(g.save.reached, i); }
+});
+
+test('the Hour comes for stolen time, loses to free fall, and takes two seconds if it catches you', () => {
+  const go = flee => { const g = newGame(save(9999), 8); g.start('fall', 5); g.w.encs.length = 0; g.w.obs.length = 0; g.w.rift = null; g.debt = 99; g.T = 3; g.update(dt, still); assert.ok(g.hunt); let t = 0; const T0 = g.T; while (g.hunt && t < 30) { g.clock.breath = 100; g.update(dt, { x: 0, z: 0, want: flee ? null : .5 }); t += dt; } return { g, t, T0 }; };
+  const a = go(true); assert.equal(a.g.stats.taken, 0); assert.ok(a.t < 3); const b = go(false); assert.equal(b.g.stats.taken, 2); assert.ok(b.t > 2.5, 'there is time to react'); assert.ok(b.g.log.some(([k]) => k === 'caught')); assert.equal(b.g.clock.winded, true);
+});
+
+test('four meetings in a row bring on vertigo, and a miss breaks the run', () => {
+  const g = newGame(save(9999), 9); g.start('fall', 0); const e = g.w.encs; for (let i = 0; i < 3; i++) g.met(e[i]); g.emit('missed', e[3]); assert.equal(g.streak, 0); for (let i = 0; i < 4; i++) g.met(e[i]); assert.ok(g.vertigo > 0); assert.equal(g.quick, .5); const b = g.clock.breath = 50; for (let i = 0; i < 60; i++) g.update(dt, { x: 0, z: 0, hold: 1 }); assert.ok(g.clock.breath >= b, 'time is free');
+});
+
+test('any two worlds can collide and still be played', () => {
+  for (let i = 0; i < 13; i++) { const g = newGame(save(9999), 60 + i); g.start('fall', i, true); assert.ok(g.w.mix >= 0 && g.w.mix !== i); const r = run(g, 'fall', { from: i, collide: true }); assert.ok(r.per[i].met >= 4, `${LORE[i].name} met ${r.per[i].met}`); }
+});
+
+test('next time, you fall beside the you from last time', () => {
+  const s = save(500), a = newGame(s, 1); a.start('fall', 0); while (a.i === 0) { a.update(dt, { x: Math.sin(a.T), z: .3 }); if (a.audience) a.answer(false); } assert.ok(s.paths[0].length > 300 && JSON.stringify(s.paths[0]).length < 3000);
+  const b = newGame(s, 2); b.start('fall', 0); while (b.T < 12) b.update(dt, { to: b.pastAt(b.T + .1) || { x: 0, z: 0 } }); assert.ok(b.log.some(([k]) => k === 'self'));
 });
 
 test('in Obverse the reflection you see is the one the gates want', () => {

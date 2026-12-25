@@ -23,10 +23,14 @@ Serve this folder over HTTP (`python3 -m http.server 8000`) and open it. It need
 - **Everyone lives at their own tempo**, marked on the dial. Match it and stay in the ring. Most worlds add a rule of their own: ring bells in order, wind automata, spell a word, carry pollen, keep pace, catch lightning, steer your reflection, pluck arrows, hit drums, hold an orbit.
 - **Breath** pays for slowness and comes back in free fall. Nobody charges you while you are with them.
 - **Thirteen ranks**, from half speed to a full stop. You need the last one to land.
+- **Echoes** (rank 3). Rewinding leaves behind the you that you took back, doing exactly what you undid. Every world has one person who needs you both: stand in one ring, rewind, take the other. On later falls you also pass the you from last time.
+- **Rifts** are holes with another world in them. Fall in and you are there for a moment, then back where you were.
+- **The Hour** comes for anyone who takes too much time. It moves in real time, so slowing down only slows you. Outfall it, or lose two seconds.
+- **Vertigo** follows four meetings without a miss: time costs nothing and everything counts double.
 - **Fealty.** Meet three people in a world and its sovereign offers an oath: one boon, one burden. You can serve three. Rivals cannot be served together, and a broken oath is remembered.
-- Landing unlocks all thirteen worlds in thirty seconds, this time with your hands on the dial.
+- Landing unlocks all thirteen worlds in thirty seconds, this time with your hands on the dial, and a fall where the worlds have collided: each has another's scenery, sovereign and instruments fallen into it.
 
-Pause for two options: a steady dial that stops on people by itself, and a calm camera without shake, blur or zoom.
+Pause for two options: a steady dial that stops on people by itself, and a calm camera without shake, blur, zoom or kaleidoscope.
 
 ## Code
 

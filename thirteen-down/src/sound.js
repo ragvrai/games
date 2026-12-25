@@ -21,8 +21,8 @@ export class Sound {
     this.drone = [0, 1, 2].map(k => { const o = c.createOscillator(), g = c.createGain(); o.type = k === 2 ? 'triangle' : 'sawtooth'; g.gain.value = k === 2 ? .12 : .035; o.connect(g); o.start(); return { o, g }; }); this.df = c.createBiquadFilter(); this.df.type = 'lowpass'; this.df.frequency.value = 420; this.dg = c.createGain(); this.dg.gain.value = 0; this.drone.forEach(d => d.g.connect(this.df)); this.df.connect(this.dg); this.dg.connect(this.music); this.dg.connect(this.verb); this.world(this.i);
   }
   toggle(v = !this.on) { this.on = v; if (this.ready) this.out.gain.setTargetAtTime(v ? this.vol : 0, this.c.currentTime, .05); return v; }
-  world(i) {
-    this.i = i; this.m = LORE[i].music; this.step = 0; this.acc = 0; if (!this.ready) return; const t = this.c.currentTime, r = this.m.root - 12;
+  world(i, mix = -1) {                   // colliding worlds share a band: one's notes, the other's instrument
+    this.i = i; this.m = mix >= 0 ? { ...LORE[i].music, voice: LORE[mix].music.voice } : LORE[i].music; this.step = 0; this.acc = 0; if (!this.ready) return; const t = this.c.currentTime, r = this.m.root - 12;
     this.drone.forEach((d, k) => d.o.frequency.setTargetAtTime(hz(r + [0, 7.05, -12][k]), t, .4)); this.df.frequency.setTargetAtTime({ air: 700, hum: 330, choir: 520 }[this.m.pad], t, .5);
   }
   tone(f, t, { type = 'sine', a = .005, d = .4, g = .2, to = null, wet = .5, bus = null, cut = 0, bend = 0 } = {}) {
@@ -49,9 +49,11 @@ export class Sound {
     if (!this.ready) return; const t = this.c.currentTime, k = s.playing ? 1 : .35, tempo = clamp(s.tempo, 0, 2);
     this.wg.gain.setTargetAtTime(s.playing ? .015 + .17 * Math.pow(Math.min(1.4, tempo), 1.4) : .02, t, .09); this.wf.frequency.setTargetAtTime(140 + 1150 * Math.pow(tempo, .7), t, .09); this.lg.gain.setTargetAtTime(s.playing ? .22 * Math.min(1.2, tempo) + .12 * s.dial : .05, t, .15);
     this.tape.frequency.setTargetAtTime(lerp(13000, 900, Math.pow(s.dial, .8)), t, .12); const drop = -1200 * Math.min(1, Math.max(0, s.dial)) * .75; this.bend = drop; for (const d of this.drone) d.o.detune.setTargetAtTime(drop * (s.back ? -1 : 1), t, .15); this.dg.gain.setTargetAtTime(this.quiet ? 0 : (.55 + .5 * s.dial) * k, t, .4); this.music.gain.setTargetAtTime(this.quiet ? .0 : .5, t, .3);
+    // the Hour ticks in real time, faster as it closes
+    if (s.hunt >= 0) { this.tk = (this.tk || 0) - dt; if (this.tk <= 0) { this.tk = clamp(s.hunt / 110, .09, .6); this.tt = !this.tt; this.hiss(t, { f: this.tt ? 2600 : 1900, q: 9, d: .05, g: .9 }); this.tone(this.tt ? 74 : 62, t, { d: .16, g: .35, wet: .1, bus: this.fx }); } }
     if (this.quiet || !this.m) return;
     // sixteenths, counted in world-time; never quite stopping, however slow
-    const rate = this.m.bpm / 60 * 4 * Math.max(.16, Math.pow(Math.max(tempo, .0001), .55)); this.acc += dt * rate * (s.back ? 0 : 1); let guard = 0; while (this.acc >= 1 && guard++ < 3) { this.acc -= 1; this.note(t + .02, clamp(1 / Math.max(.3, Math.sqrt(tempo + .02)), .8, 3.2), s); } if (this.acc > 2) this.acc = 0;
+    const rate = this.m.bpm / 60 * 4 * Math.max(.16, Math.pow(Math.max(tempo, .0001), .55)) * (s.rush || 1); this.acc += dt * rate * (s.back ? 0 : 1); let guard = 0; while (this.acc >= 1 && guard++ < 3) { this.acc -= 1; this.note(t + .02, clamp(1 / Math.max(.3, Math.sqrt(tempo + .02)), .8, 3.2), s); } if (this.acc > 2) this.acc = 0;
   }
   note(t, long, s) {
     const n = this.step++, m = this.m, bar = Math.floor(n / 16), b = n % 16, ch = this.song[bar % 8], lift = s.near ? 1 : 0, v = m.voice, e = [n * 7919 + this.i * 131, 0].map(q => (Math.sin(q) + 1) / 2)[0];
@@ -84,6 +86,10 @@ export class Sound {
     else if (k === 'refuse') { ch([7, 4, 0], { d: 1.4, g: .08 }, .16); }
     else if (k === 'impact') { this.tone(90, t, { to: 24, d: 2.2, g: .5, ...B }); this.hiss(t, { f: 1800, to: 60, d: 1.8, g: .5, q: .3 }); }
     else if (k === 'landed') { ch([0, 2, 4, 7, 9, 11], { d: 5, g: .08 }, .34); this.tone(hz(this.m.root - 12), t, { d: 6, g: .2, ...B, wet: 1 }); }
+    else if (k === 'vertigo') { for (let i = 0; i < 14; i++) this.tone(hz(this.deg(i, 0)), t + i * .045, { type: 'triangle', d: 1.4, g: .08, wet: .8, ...B }); this.hiss(t, { f: 300, to: 7000, d: 1.2, g: .3, a: .4, q: .6 }); }
+    else if (k === 'hour') { for (const n of [0, 1, 6]) this.tone(hz(26 + n), t, { type: 'sawtooth', a: .05, d: 2.6, g: .2, cut: 700, wet: .8, ...B }); this.tone(34, t, { d: 2.4, g: .5, ...B }); }
+    else if (k === 'caught') { this.tone(220, t, { to: 27, d: 1.3, g: .5, type: 'sawtooth', cut: 1400, ...B }); this.hiss(t, { f: 4000, to: 80, d: 1, g: .7, q: .4 }); }
+    else if (k === 'back') { this.hiss(t, { f: 5200, to: 160, d: .8, g: .3, q: .6, a: .1 }); this.tone(hz(this.m.root - 24), t, { d: 2, g: .3, wet: .9, ...B }); }
     else if (k === 'ui') this.tone(hz(76), t, { d: .09, g: .06, ...B });
   }
 }

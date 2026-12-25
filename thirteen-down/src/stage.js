@@ -1,5 +1,5 @@
 // Puts a running Game on screen: camera, sky, portal, weather, the ring around whoever is near.
-import { T, U, TAU, domeMat, mat, makeEnv, hex, NOISE } from './kit.js';
+import { T, U, TAU, domeMat, mat, makeEnv, hex, kit, mesh } from './kit.js';
 import { World } from './world.js';
 import { WORLDS_BUILD } from './worlds/index.js';
 import { Diver, rig, pose } from './diver.js';
@@ -15,7 +15,25 @@ export class Stage {
     this.dome = new T.Mesh(dg, this.domes[0]); this.dome.frustumCulled = false; this.dome.renderOrder = -10; this.scene.add(this.dome);
     this.portal = new T.Mesh(new T.CircleGeometry(1, 96), this.gates[0]); this.portal.rotation.x = -Math.PI / 2; this.portal.renderOrder = 1; this.portal.visible = false; this.scene.add(this.portal);
     this.makeWeather(); this.makeRing(); this.shakeA = 0; this.rip = 9; this.ripA = 0; this.flash = 0; this.flashC = new T.Color(1, 1, 1); this.look = { p: 0, tempo: 1, flow: 1 }; this.aud = 0; this.roll = 0; this.cp = new T.Vector3(); this.arrive = 1; this.hit = 0; this.kick = 0; this.wide = 0;
-    this.twin = null;
+    this.twin = null; this.makeStrange();
+  }
+  // Echoes, rifts, and the Hour.
+  makeStrange() {
+    const ge = this.genv = makeEnv(LORE[0]); ge.uFog.value = 0; const ghost = c => mat(ge, { blend: 'add', alpha: 1, uniforms: { uG: { value: 0 } }, decl: 'uniform float uG;', color: `float fr2=pow(1.-abs(dot(N,V)),1.6); col=${c}*(.35+1.5*fr2)*(.72+.28*sin(vW.y*9.-uReal*7.)); glow=1.; alpha=uG;`, post: 'c=col;' });
+    this.ghosts = [0, 1, 2, 3].map(k => { const m = ghost(k === 3 ? 'vec3(1.,.72,.28)' : 'vec3(.35,.85,1.)'), r = rig(this.diver.parts, m); r.root.scale.setScalar(1.55); r.root.visible = false; r.m = m; r.x = r.z = 0; this.scene.add(r.root); return r; });
+    this.riftDisc = new T.Mesh(this.portal.geometry, this.gates[1]); this.riftDisc.rotation.x = -Math.PI / 2; this.riftDisc.renderOrder = 1; this.riftDisc.visible = false; this.scene.add(this.riftDisc);
+    const rk = kit(); for (let i = 0; i < 34; i++) { const a = i / 34 * TAU, l = .7 + (i * 7 % 5) * .28; rk.add('box', [.16, .16, l * 2.2], { c: '#ffffff', g: .32, p: [Math.cos(a) * (1.02 + l * .12) * 6.5, (i * 3 % 7) * .16 - .4, Math.sin(a) * (1.02 + l * .12) * 6.5], r: [0, -a + 1.2, 0] }); } this.riftRim = mesh(rk.build(), mat(ge, { local: '{float t=uReal*1.4;p.xz=rot(t)*p.xz;p*=1.+.05*sin(uReal*5.);}' })); this.riftRim.visible = false; this.scene.add(this.riftRim);
+    // twelve hands, closing
+    const hk = kit(); hk.add('poly', [[[0, 0], [2.6, 8], [1.1, 40], [1.9, 120], [-1.9, 120], [-1.1, 40], [-2.6, 8]], 1.1, .2], { c: '#0c0508' }).add('poly', [[[0, 1.4], [1.1, 8], [.35, 38], [-.35, 38], [-1.1, 8]], 1.6], { c: '#ff2a1a', g: 1 }).add('torus', [3, .5, 8, 26], { c: '#0c0508', p: [0, 50, 0] }); const hg = hk.build(), hm = mat(ge, {}); this.hands = Array.from({ length: 12 }, () => { const h = mesh(hg, hm); h.visible = false; h.frustumCulled = false; this.scene.add(h); return h; });
+  }
+  strange(g, dt) {
+    const w = this.w, y = g.pos.y, put = (r, p, a, face) => { r.on = (r.on || 0) + ((p ? a : 0) - (r.on || 0)) * (1 - Math.exp(-dt * 9)); r.root.visible = r.on > .02; r.m.uniforms.uG.value = r.on; if (!p) return; const vx = clamp((p.x - r.x) / Math.max(dt, .001) / 26, -1, 1); r.x = p.x; r.z = p.z; r.root.position.set(p.x, y - face, p.z); r.root.rotation.set(-1.25, 0, 0); r.b = (r.b || 0) + (vx - (r.b || 0)) * .12; r.root.rotation.z = -r.b * .75; pose(r.J, g.T * 4 + face, { calm: .3, bank: r.b }); };
+    for (let k = 0; k < 3; k++) { const e = g.echoes[k]; put(this.ghosts[k], g.rewind > 0 || !e ? null : e.at(g.T), .8, .2 + k * .1); }
+    const ps = g.past && g.rewind <= 0 && !g.audience && g.kind === 'fall' && !g.pastMet ? g.pastAt(g.T) : null; put(this.ghosts[3], ps, .5, .6);
+    const rf = w.rift, d = rf ? y - rf.y : 0, on = rf && !rf.used && d > -12 && d < 420 && !g.stash; this.riftDisc.visible = this.riftRim.visible = !!on; if (on) { const u = this.riftDisc.material.uniforms; u.uOpen.value = smooth(400, 260, d); u.uR.value = rf.r; this.riftRim.scale.setScalar(smooth(400, 300, d) + .001); }
+    const h = g.hunt; this.dread = (this.dread || 0) + ((h ? 1 - smooth(8, 100, h.h) * .75 : 0) - (this.dread || 0)) * (1 - Math.exp(-dt * 4)); if (h) this.hh = h.h; else this.hh = (this.hh ?? 120) + dt * 90;
+    const tick = Math.floor(U.uReal.value * 2) + Math.min(1, (U.uReal.value * 2 % 1) * 6); this.hands.forEach((o, i) => { o.visible = this.dread > .02; if (!o.visible) return; const a = i / 12 * TAU + tick * TAU / 60, q = 7 + this.hh * .34, tip = -16 + this.hh * .42; o.position.set(g.pos.x + Math.cos(a) * q, y + tip, g.pos.z + Math.sin(a) * q); o.rotation.set(0, -a + Math.PI / 2, 0); o.rotateX(.16 + this.hh * .003); });
+    this.view.fx.uHunt.value = this.dread; const v = g.vertigo > 0 ? smooth(0, .8, g.vertigo) * smooth(7, 6.2, g.vertigo) : 0; this.vert = v; this.view.fx.uKal.value = this.calm ? 0 : v;
   }
   // Build every world once behind the loading bar and compile what it uses, so nothing stutters on arrival.
   // The materials are kept: three.js drops a compiled program when its last material goes.
@@ -30,12 +48,16 @@ export class Stage {
     this.view.r.compile(this.scene, this.cam);
   }
   build(i, o) {
-    const w = new World(i, o); const old = this.w; this.w = w; this.scene.add(w.group); if (old) old.dispose();
-    this.dome.material = this.domes[i]; this.portal.material = this.gates[i + 1] || this.gates[0]; this.portal.position.y = -w.len; this.hasNext = i + 1 < this.gates.length;
-    if (old) this.diver.jump(old.len); this.diver.wear(w.env); this.setWeather({ ...w.weather, ...(w.def.weather || {}) }, w.env); this.arrive = old ? .1 : 1;
+    const w = new World(i, o), old = this.w; if (old) { if (o.hold) old.group.removeFromParent(); else old.dispose(); } if (!o.hold && this.kept2) { this.kept2.dispose(); this.kept2 = null; } if (o.hold) this.kept2 = old; this.show(w, !!old, o.back ?? i + 1); return w;
+  }
+  // Coming back out of a rift: the world was only set aside.
+  resume(w) { this.kept2 = null; const old = this.w; if (old && old !== w) old.dispose(); this.show(w, true); }
+  show(w, soft, next = w.i + 1) {
+    const i = w.i; this.w = w; this.scene.add(w.group);
+    this.dome.material = this.domes[i]; this.portal.material = this.gates[next] || this.gates[0]; this.portal.position.y = -w.len; this.hasNext = next < this.gates.length;
+    this.diver.wear(w.env); this.setWeather({ ...w.weather, ...(w.def.weather || {}) }, w.env); this.arrive = soft ? .1 : 1; this.riftDisc.visible = false; if (w.rift) { this.riftDisc.material = this.gates[w.rift.to]; this.riftDisc.position.set(w.rift.x, w.rift.y, w.rift.z); this.riftRim.position.copy(this.riftDisc.position); } this.riftRim.visible = false;
     if (this.twin) { this.twin.root.removeFromParent(); this.twin = null; }
-    if (w.def.twin) { this.twin = rig(this.diver.parts, twinMat(w)); this.twin.root.scale.setScalar(1.55); w.group.add(this.twin.root); }
-    return w;
+    if (w.def.twin) { this.twin = rig(this.diver.parts, twinMat(w)); this.twin.root.scale.setScalar(1.55); if (!this.twin.root.parent) w.group.add(this.twin.root); }
   }
   makeWeather() {
     const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -68,7 +90,7 @@ export class Stage {
     L.p += (Math.max(0, p) - L.p) * k5; L.tempo += ((g.rewind > 0 ? 1.4 : tempo) - L.tempo) * (1 - Math.exp(-dt * 9)); L.flow += ((g.rewind > 0 ? -1 : g.flow) - L.flow) * k5; L.stand = g.standing ? lerp(1.0, 0, g.standing) : undefined; L.sit = smooth(.35, 1, g.sitting || 0);
     U.uReal.value += dt; U.uT.value = g.T; U.uTempo.value = L.tempo; U.uDial.value = L.p; U.uPlayer.value.set(g.pos.x, g.pos.y, g.pos.z);
     this.arrive = Math.min(1, this.arrive + dt * 1.3); U.uArrive.value = smooth(0, 1, this.arrive);
-    this.diver.update(g, dt, L);
+    if (this.lastY !== undefined && Math.abs(g.pos.y - this.lastY) > 60) this.diver.jump(g.pos.y - this.lastY); this.lastY = g.pos.y; this.diver.update(g, dt, L); this.strange(g, dt);
     if (this.twin) { const t = this.twin; t.root.position.set(-g.pos.x, g.pos.y - 1.5, g.T > w.flipT ? -g.pos.z : g.pos.z); t.root.rotation.copy(this.diver.rig.root.rotation); t.root.rotation.z *= -1; t.root.rotation.y *= -1; for (const j in t.J) t.J[j].rotation.copy(this.diver.rig.J[j].rotation); }
     this.wm.uniforms.uStretch.value = Math.min(3.2, L.tempo * w.V * .022) * (this.wm.uniforms.uShape.value > 1.5 ? .25 : 1);
     // ---- camera: straight down at speed, level with the world when it slows ----

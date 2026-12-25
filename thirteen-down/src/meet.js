@@ -31,7 +31,7 @@ export class Meet {
   tick(g, dt) {
     const ok = this.engaged && this.near(g) < this.rad && this.inBand(g.p);
     this.held = ok;
-    if (ok) this.fill(g, dt / (this.need * (g.mods.quick || 1))); else this.progress = Math.max(0, this.progress - dt * .35);
+    if (ok) this.fill(g, dt / (this.need * g.quick)); else this.progress = Math.max(0, this.progress - dt * .35);
   }
   fill(g, k) { this.progress += k; if (this.progress >= 1) this.done(g); }
   done(g) { this.state = 1; this.progress = 1; this.held = false; this.joy = 0; g.met(this); }
@@ -65,7 +65,7 @@ export class Chain extends Meet {
 
 // IV: fall alongside and circle.
 export class Wind extends Meet {
-  constructor(w, o) { super(w, { kind: 'wind', vr: .93, rad: 18, win: 1.25, turns: 1.15, hw: .11, xp: 45, ...o }); this.turn = 0; this.last = null; }
+  constructor(w, o) { super(w, { kind: 'wind', vr: .93, rad: 18, win: 1.05, turns: 1.05, hw: .11, xp: 45, ...o }); this.turn = 0; this.last = null; }
   revive() { super.revive(); this.turn = 0; this.last = null; }
   tick(g, dt) {
     const dx = g.pos.x - this.at.x, dz = g.pos.z - this.at.z, r = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
@@ -206,11 +206,34 @@ export class Orbit extends Meet {
   constructor(w, o) { super(w, { kind: 'orbit', vr: .95, rad: 15, inner: 6, need: 2.6, below: 34, above: 26, hw: .085, xp: 60, ...o }); }
   tick(g, dt) {
     const r = this.near(g), ok = this.engaged && r < this.rad && r > this.inner && this.inBand(g.p); this.held = ok;
-    if (ok) this.fill(g, dt / (this.need * (g.mods.quick || 1))); else this.progress = Math.max(0, this.progress - dt * .2);
+    if (ok) this.fill(g, dt / (this.need * g.quick)); else this.progress = Math.max(0, this.progress - dt * .2);
     if (this.engaged && r < 3) { g.hurt('burned', this.at); }
   }
   pull(g, f) { if (!this.engaged || this.state) return; const dx = this.at.x - g.pos.x, dz = this.at.z - g.pos.z, r = Math.max(5, Math.hypot(dx, dz)); const k = 150 / r * smooth(40, 10, r); f.x += dx / r * k; f.z += dz / r * k; }
   hint() { return 'Circle inside the ring'; }
   aim(g, out) { const a = Math.atan2(g.pos.z - this.at.z, g.pos.x - this.at.x) + .7; out.x = this.at.x + Math.cos(a) * 13; out.z = this.at.z + Math.sin(a) * 13; out.p = this.p; return out; }
 }
-export const KINDS = { meet: Meet, chain: Chain, wind: Wind, spell: Spell, pollen: Pollen, follow: Follow, bolt: Bolt, gate: Gate, pluck: Pluck, drum: Drum, orbit: Orbit };
+// Every world has one person who needs two of you. Stand in one ring, rewind, and take the other while your echo holds the first.
+export class Duet extends Meet {
+  constructor(w, o) { super(w, { kind: 'duet', vr: .93, rad: 5.5, need: .7, hw: .13, tempo: .36, xp: 90, win: 1.1, gap: 8.5, x: 0, z: 0, ...o }); this.turn = w.rng.r(0, TAU); this.sat = [0, 0]; this.spots = [{}, {}]; this.lit = [0, 0]; this.taken = -1; this.alone = true; this.place(0); }
+  place(T, out = this.at) { super.place(T, out); if (out === this.at && this.spots) this.spots.forEach((s, k) => { const a = this.turn + k * Math.PI; s.x = this.at.x + Math.cos(a) * this.gap; s.z = this.at.z + Math.sin(a) * this.gap; s.y = this.at.y; }); return out; }
+  in(p, k) { return Math.hypot(p.x - this.spots[k].x, p.z - this.spots[k].z) < this.rad; }
+  revive() { this.state = 0; this.progress = 0; }
+  // Which ring has one of your echoes promised itself to? Known the moment you rewind, long before you get there again.
+  claim(g) {
+    if (g.echoes.length === this.known && g.echoes[g.echoes.length - 1] === this.newest) return; this.known = g.echoes.length; this.newest = g.echoes[g.echoes.length - 1]; const n = [0, 0];
+    for (let T = this.Te - this.win; T < this.Te + this.win; T += .05) { this.place(T); for (const e of g.echoes) { const p = e.at(T); if (p) for (const k of [0, 1]) if (this.in(p, k)) n[k] += .05; } } this.place(g.T); this.taken = Math.max(...n) < .2 ? -1 : n[0] >= n[1] ? 0 : 1; this.alone = this.taken < 0; if (this.alone) this.sat = [0, 0];
+  }
+  tick(g, dt, dT) {
+    this.claim(g); const me = [0, 1].map(k => this.engaged && this.in(g.pos, k)), echo = [0, 1].map(k => this.engaged && g.echoes.some(e => { const p = e.at(g.T); return p && this.in(p, k); }));
+    this.lit = [0, 1].map(k => me[k] ? 1 : echo[k] ? 2 : 0); if (g.rewind > 0) return; me.forEach((m, k) => { if (m && dT > 0) this.sat[k] += dT; });
+    const both = (me[0] && echo[1]) || (me[1] && echo[0]); this.held = both && this.inBand(g.p); this.both = both;
+    if (this.held) this.fill(g, dt / (this.need * g.quick)); else this.progress = Math.max(0, this.progress - dt * .3);
+    const free = this.taken >= 0 ? 1 - this.taken : this.in(g.pos, 1) || g.pos.x * Math.cos(this.turn) + g.pos.z * Math.sin(this.turn) < 0 ? 1 : 0; this.mark = this.spots[free]; this.ready = this.alone && Math.max(...this.sat) > .45 && (me[0] || me[1]);
+  }
+  hint() { return this.both ? 'Both of you. Stay' : this.ready ? 'Now rewind' : this.alone === false ? 'Your echo has that one. Take this one' : 'Stay in one ring'; }
+  // for the bot
+  aim(g, out) { const k = this.alone === false ? this.spots.indexOf(this.mark) : 0, s = this.spots[Math.max(0, k)]; out.x = s.x; out.z = s.z; out.p = this.p; return out; }
+  get rewindNow() { return this.state === 0 && this.alone && this.sat[0] > .8; }
+}
+export const KINDS = { duet: Duet, meet: Meet, chain: Chain, wind: Wind, spell: Spell, pollen: Pollen, follow: Follow, bolt: Bolt, gate: Gate, pluck: Pluck, drum: Drum, orbit: Orbit };

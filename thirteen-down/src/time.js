@@ -8,7 +8,8 @@ export const V = 60;                     // metres per world-second
 // How slow you can go at each rank. Thirteen ranks, and the last one is a full stop.
 export const RANKS = [1, 0.5, 0.4, 0.32, 0.25, 0.2, 0.15, 0.11, 0.08, 0.055, 0.035, 0.02, 0.01, 0];
 export const TOP = RANKS.length - 1;
-export const xpFor = r => r <= 1 ? 0 : Math.round(120 * Math.pow(r - 1, 1.5));
+export const CURVE = 185;                // experience per rank; saves made on an older curve are converted on load
+export const xpFor = r => r <= 1 ? 0 : Math.round(CURVE * Math.pow(r - 1, 1.5));
 export const rankOf = xp => { let r = 1; while (r < TOP && xp >= xpFor(r + 1)) r++; return r; };
 
 // The dial is logarithmic: 0 is ordinary time, 1 is stillness, negative is haste.
