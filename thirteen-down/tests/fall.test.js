@@ -151,9 +151,14 @@ test('every sovereign answers when called, once in each world, and only those yo
 test('Bottomless gets faster, never repeats a world back to back, and ends on the third time the Hour takes you', () => {
   const s = save(9999), g = newGame(s, 5); g.start('fall', 3, { endless: true }); const seen = []; let t = 0, V = 0; while (g.mode === 'fall' && t < 3000) { if (!g.stash && g.depth !== seen.length) { seen.push(g.i); assert.ok(g.w.V > V); V = g.w.V; } if (g.audience) g.answer(false); g.update(1 / 30, { x: 0, z: 0, hold: 1 }); t += 1 / 30; }
   assert.equal(g.mode, 'taken'); assert.equal(g.stats.taken, 6); assert.ok(seen.every((w, i) => w !== seen[i - 1] && w < 12)); assert.equal(s.reached, 0); assert.deepEqual(s.best, { worlds: g.stats.worlds, met: g.stats.met }); assert.equal(s.falls, 1);
-  const r = run(newGame(save(9999), 6), 'fall', { endless: true, from: 0, limit: 1500 }); assert.ok(r.stats.worlds > 5, `a good player gets deeper: ${r.stats.worlds}`);
+const deep = [1, 2, 3, 4, 5, 6, 7].map(k => run(newGame(save(9999), k), 'fall', { endless: true, from: k, limit: 1500, skill: .5, person: true, rand: rng(k) }).stats.worlds).sort((a, b) => a - b); assert.ok(deep[3] >= 6 && deep[6] < 30, `an ordinary player gets a proper run, and it always ends: ${deep}`);
 });
 
 test('the sovereigns who know you gather at Home', () => {
   const s = save(9999); s.met = { 0: [1, 1, 1], 4: [1, 1, 1, 1], 9: [1] }; s.oaths = [4]; const g = newGame(s); g.start('fall', 12); assert.deepEqual(g.w.court, [4, 0]);
+});
+
+test('holding takes the dial to the next person, however early you start, and Shift goes past them', () => {
+  const go = (steady, deep, early) => { const g = newGame(save(9999), 12); g.start('fall', 0); g.clock.steady = steady; const e = g.w.encs[2]; g.w.obs.length = 0; g.w.encs.forEach(q => { if (q !== e) q.state = -1; }); g.T = e.Te - early; g.pos.y = -g.T * 60; e.place(g.T); let t = 0; while (g.T < e.Te + 1 && t < 40 && e.state === 0) { g.update(dt, { to: { x: e.at.x, z: e.at.z }, hold: 1, deep }); g.clock.breath = 100; t += dt; } return e.state; };
+  for (const early of [1.2, 2, 3]) assert.equal(go(true, false, early), 1, `started ${early} s early`); assert.notEqual(go(true, true, 2), 1); assert.notEqual(go(false, false, 2), 1, 'by hand, you would have overshot');
 });

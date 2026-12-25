@@ -33,7 +33,7 @@ Serve this folder over HTTP (`python3 -m http.server 8000`) and open it. It need
 - Every sovereign who knows you comes to watch you land.
 - Landing unlocks three stranger falls: all thirteen worlds in thirty seconds, this time with your hands on the dial, one where the worlds have collided, and Bottomless, which gets faster until the Hour has caught you three times.
 
-Pause for two options: a steady dial that stops on people by itself, and a calm camera without shake, blur, zoom, kaleidoscope or turning over.
+Pause for two options: a steady dial that stops on people by itself (on by default), and a calm camera without shake, blur, zoom, kaleidoscope or turning over.
 
 ## Code
 

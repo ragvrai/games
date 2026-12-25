@@ -24,7 +24,7 @@ export const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); r
 export const REWIND_RANK = 3, HASTE_RANK = 5;
 
 export class Clock {
-  constructor(xp = 0) { this.p = 0; this.xp = xp; this.breath = 1e9; this.winded = false; this.mods = {}; this.locked = false; this.shake = 0; this.age = 0; this.refresh(); }
+  constructor(xp = 0) { this.p = 0; this.xp = xp; this.breath = 1e9; this.winded = false; this.mods = {}; this.locked = false; this.steady = false; this.shake = 0; this.age = 0; this.refresh(); }
   refresh() { this.rank = rankOf(this.xp); this.breath = Math.min(this.breath, this.cap); }
   get cap() { return (100 + 10 * (this.rank - 1)) * (this.mods.cap || 1); }
   get floor() { return this.locked ? 0 : toDial(RANKS[Math.min(TOP, this.rank + (this.mods.deeper || 0))]); }
@@ -37,18 +37,17 @@ export class Clock {
   }
   breathe(n) { this.breath = clamp(this.breath + n, 0, this.cap); }
   // input: hold (0..1 how hard), haste (bool), want (absolute dial position or null), band {p, hw} of whoever is near
-  step(dt, { hold = 0, haste = false, want = null, band = null, held = false } = {}) {
+  step(dt, { hold = 0, haste = false, want = null, band = null, held = false, aim = null, deep = false } = {}) {
     this.age += dt;
     const slow = (this.mods.dial || 1) * (this.eager || 1), floor = this.floor;
     let goal = 0, rate = 1.15;
-    if (want !== null) { goal = clamp(want, this.canHaste ? HASTE : 0, floor); rate = 2.6; }
-    else if (hold > 0) { goal = floor * hold; rate = 0.62; }
+    if (want !== null) { goal = clamp(want, this.canHaste ? HASTE : 0, floor); rate = 2.6; if (this.steady && aim !== null && Math.abs(aim) > 0.03 && aim <= floor + 0.001 && Math.abs(goal - aim) < 0.13 && Math.abs(goal) > 0.03) goal = aim; }      // a finger is thicker than a needle
+    else if (hold > 0) { goal = floor * hold; rate = 0.62; if (this.steady && !deep && aim !== null && aim > 0.03 && aim <= floor + 0.001) { goal = aim; rate = 0.8; } }
     else if (haste && this.canHaste) { goal = HASTE; rate = 0.6; }
     if (this.winded && goal > 0) goal = 0;
     const near = band && Math.abs(this.p - band.p) < band.hw * 0.7;
-    if (near && want === null) {
-      if (this.mods.lock && (hold > 0 || haste) && band.p <= floor + 0.001) { goal = band.p; }
-      else rate *= hold > 0 || haste ? 0.16 : 0.45;      // the dial catches on people
+    if (near && want === null && !(this.steady && !deep)) {
+      rate *= hold > 0 || haste ? 0.16 : 0.45;      // the dial catches on people
     }
     const step = rate * slow * dt;
     this.p += clamp(goal - this.p, -step, step);

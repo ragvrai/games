@@ -62,7 +62,7 @@ export class World {
   placeFolk(def) {
     const list = [...def.folk(this), { kind: 'duet', x: 0, z: 0 }], r = this.rng;
     if (this.short) { if (this.first) return; const s = { ...list[1], kind: 'meet' }; this.encs.push(new Meet(this, { ...s, idx: 1, depth: this.len * .55, vr: .86, need: .7, x: r.r(-9, 9), z: r.r(-9, 9), name: this.lore.folk[1][0], line: this.lore.folk[1][1] })); return; }
-    const a = this.len * .075, b = this.len * .77, gap = (b - a) / list.length;
+    const a = this.len * .105, b = this.len * .77, gap = (b - a) / list.length;
     list.forEach((s, i) => { const [x, z] = this.polar(5, 17); const K = KINDS[s.kind || 'meet'];
       const e = new K(this, { x, z, phase: r.r(0, TAU), idx: i, depth: a + gap * (i + .5), name: this.lore.folk[i][0], line: this.lore.folk[i][1], word: this.lore.words?.[i], ...s }); this.encs.push(e); });
   }

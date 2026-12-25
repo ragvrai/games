@@ -33,7 +33,7 @@ export const LORE = [
   music:{root:52,scale:[0,2,4,6,9],bpm:120,voice:'tick',pad:'hum'},
   sov:'Regulator Nine', short:'Regulator Nine',
   says:'You are four seconds late. You have been four seconds late since you were born. I can correct this.',
-  boon:'The dial stops by itself on anyone’s mark.', burden:'The dial turns more slowly.', mods:{lock:1,dial:.7},
+  boon:'Everyone’s mark on the dial is half again as wide.', burden:'The dial turns more slowly.', mods:{wide:1.5,dial:.7},
   ignore:'Regulator Nine has not scheduled you.',
   folk:[['A brass finch','Seven songs! No. Six. One was the spring breaking.'],['The tea server','I have been pouring since the cup was here.'],['A clockwork moth','I was built to want the lamp. Who builds that?'],['The drummer','Left. Left. I was only given left.'],['A finch, second model','They fixed the singing. I miss the mistake.'],['The letter writer','I can write one sentence. It is a good one.'],['A dancer without a box','Turn me again. I almost remember the room.'],['The spare','Nothing has broken yet. I wait beautifully.'],['A clock with two keys','Both hands, thank you. It has been Tuesday for years.']] },
 
@@ -118,6 +118,21 @@ export const LORE = [
   boon:'', burden:'', mods:{}, ignore:'',
   folk:[['The kitchen lamp','You always left me on.'],['A paper crane','I found out. Down is the good direction.'],['The kettle','Nearly. Nearly.'],['A window, lit','Nine hundred and one! I told them you would come back.'],['The bedroom door','I was never locked, you know.'],['A brass finch','Seven songs. I got it back.'],['The photograph','Everyone is in it. You were holding the camera.'],['The bed by the window','Whenever you are ready.'],['The other chair','You can both stay.']] },
 ];
+// The journal. [key in save.seen, name, what it is once found, the hint before that]
+export const FOUND = [['met', 'Meeting people', 'Match their speed inside their ring. It is where all your experience comes from.', 'They live more slowly than you fall.'],
+  ['court', 'Rulers', 'Meet three people in a world and its ruler offers a deal: a bonus, a cost, and a power. You can serve three rulers. Some hate each other.', 'Be kind to three people in the same world.'],
+  ['call', 'Calling a ruler', 'Once in each world, every ruler you serve will come and help.', 'A promise works in both directions.'],
+  ['echo', 'Echoes', 'Rewinding leaves a copy of you that repeats what you just undid.', 'Some of your mistakes can be taken back.'],
+  ['pair', 'People who need two', 'Wait in one ring, rewind, then take the other ring while your echo holds the first.', 'In every world, someone cannot be met by you alone.'],
+  ['rift', 'Rifts', 'Holes into another world. You are thrown back a moment later, with more experience.', 'Not every hole is empty.'],
+  ['vertigo', 'Vertigo', 'Meet several people in a row without missing one. Slowing is free and everything counts double.', 'Miss nobody for a while.'],
+  ['hour', 'The Hour', 'It comes when you have slowed for too long. Slowing down does not slow it. Let go and fall away from it.', 'Someone is counting the time you take.'],
+  ['turn', 'Turning', 'Down moves. Your controls still match the screen.', 'Down is only a habit.'],
+  ['self', 'The you from last time', 'On later falls you pass your old path. Fall beside it for a moment.', 'Fall the same world twice.'],
+  ['land', 'Landing', 'Stop time just above the ground in world 13.', 'The ground can be stepped onto.'],
+  ['strange', 'Stranger falls', 'Three other ways to fall, on the title screen.', 'There is more after the ground.']];
+// Said once, the first time you come across each kind of meeting.
+export const HOW = { meet: ['Someone is falling beside you', 'Get inside their ring and slow down to their mark on the dial'], chain: ['Bells, one below another', 'Fall through each ring in turn'], wind: ['A wind-up machine', 'Slow down and circle around it until it is wound'], spell: ['A falling word', 'Fly into the next letter in brackets'], pollen: ['A bloom', 'Touch it, then find the same colour below. Do not slow down'], follow: ['A caravan on the move', 'Slow down and stay in their ring as it wanders'], bolt: ['Lightning is about to land', 'Be in the ring, already slow, when it strikes'], gate: ['A gate for your reflection', 'Steer so that the other you goes through it'], pluck: ['Arrows are flying at someone', 'Slow down and touch each arrow before it lands'], drum: ['A drum', 'Land on it, bounce, and land on it again'], orbit: ['A dying star', 'Slow down and circle inside the ring, not too close'], duet: ['This one needs two of you', 'Wait in one ring, rewind, then take the other ring'] };
 // What a sovereign does when you call, once in every world: [what it looks like, what it does]
 export const CALLS = [['reels them in', 'Everyone’s ring is far wider for ten seconds.'], ['has a word with the building', 'Nothing in this world may touch you.'], ['breathes for you', 'Full breath, and fifteen seconds of slowness for free.'], ['stops everything but you', 'Six seconds of standstill, and whoever is near is in tune.'], ['reads you the next page', 'The next person is met, whoever they are.'], ['shakes every branch', 'Every mote for a long way down comes to you.'], ['turns the glass over', 'Seven seconds run backwards, and leave an echo.'], ['strikes the Hour', 'It is driven off for a long while, and vertigo takes you.'], ['falls beside you', 'Fourteen seconds of a second you, always opposite.'], ['close ranks', 'The next three collisions pay you instead.'], ['pulls the lever', 'You are somewhere else. Then you are not.'], ['swallows your regrets', 'Everyone you missed in this world is met.']];
 // Each pair cannot be served at once.

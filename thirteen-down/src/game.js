@@ -39,7 +39,8 @@ export class Game {
     this.keepPath(); let mix = -1; if (this.collide) do mix = Math.floor(Math.random() * 12); while (mix === i);
     this.called = new Set(); this.calling = null; this.lure = this.free = this.hold = this.shield = 0; this.immune = false; this.turned = false;
     let next; if (this.endless) { do next = Math.floor(Math.random() * 12); while (next === i || next === this.after); this.after = i; this.nextI = next; this.depth++; }
-    this.i = i; this.w = this.build(i, { short: this.short, first: this.kind === 'first', met: this.save.met, mix, next, oaths: this.save.oaths, pace: this.endless ? 1 + .05 * (this.depth - 1) : 1 }); this.echoes = []; this.trace = []; this.past = this.short || this.endless ? null : this.save.paths?.[i] || null; this.pastT = 0; this.pastMet = false; this.hunt = null; this.lastSlot = 0; this.T = 0; this.flow = 1; this.rewind = 0; this.stun = 0; this.safe = 0; this.swapT = 0; this.focus = null;
+    this.i = i; this.w = this.build(i, { short: this.short, first: this.kind === 'first', met: this.save.met, mix, next, oaths: this.save.oaths, pace: this.endless ? 1 + .05 * (this.depth - 1) : 1 }); if (this.mods.wide) for (const e of this.w.encs) if (e.hw < 1) e.hw *= this.mods.wide;
+    this.echoes = []; this.trace = []; this.past = this.short || this.endless ? null : this.save.paths?.[i] || null; this.pastT = 0; this.pastMet = false; this.hunt = null; this.lastSlot = 0; this.T = 0; this.flow = 1; this.rewind = 0; this.stun = 0; this.safe = 0; this.swapT = 0; this.focus = null;
     this.audience = false; this.askedT = false; this.favour = 0; this.ground = false; this.rewound = 0;
     this.clock.shake = this.w.shake || 0; this.pos.y = 0; this.history.fill(NaN); this.maxT = 0;
     if (!this.short && !this.endless && i > this.save.reached) this.save.reached = i;
@@ -118,7 +119,7 @@ export class Game {
     if (this.rewind > 0) { const s = Math.min(this.rewind, dt * 2.4); this.rewind -= s; dT = -s; if (this.rewind <= 0) this.emit('rewound'); }
     else {
       const f = this.focus, band = f && f.hw < 1 && !f.state && f.dy > -130 ? f : null;
-      const said = c.step(dt, { ...input, held: !!f?.held || this.vertigo > 0 || this.free > 0 || this.hold > 0, band, ...(this.stun > 0 ? { hold: 0, want: null, haste: false } : {}) });
+      const aim = f && !f.state && !this.ground && f.dy > -230 ? f.p : null; const said = c.step(dt, { ...input, aim, held: !!f?.held || this.vertigo > 0 || this.free > 0 || this.hold > 0, band, ...(this.stun > 0 ? { hold: 0, want: null, haste: false } : {}) });
       if (said) this.emit(said);
       const k = this.hold > 0 ? 0 : c.now; this.flow = Math.min(1, this.flow + 2.1 * k * dt); dT = k * this.flow * dt; if (k < this.stats.slowest) this.stats.slowest = k;
     }
@@ -132,7 +133,7 @@ export class Game {
       if (this.swapT > 0) ax = -ax;
       const m = Math.hypot(ax, az); if (m > 1) { ax /= m; az /= m; }
       if (this.stun > 0) { ax *= .15; az *= .15; }
-      const g = 1 - Math.exp(-dt * (this.stun > 0 ? 1.5 : 6)); this.vel.x += (ax * top - this.vel.x) * g; this.vel.z += (az * top - this.vel.z) * g;
+      const g = 1 - Math.exp(-dt * (this.stun > 0 ? 1.5 : 8)); this.vel.x += (ax * top - this.vel.x) * g; this.vel.z += (az * top - this.vel.z) * g;
       this.push.x = this.push.z = 0; w.force?.(this, this.push);
       if (this.mods.wind) { this.push.x += Math.sin(this.T * 1.3) * 9; this.push.z += Math.cos(this.T * .9) * 7; }
       const drift = .35 + .65 * clamp(c.tempo, 0, 1);
