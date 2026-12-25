@@ -32,7 +32,7 @@ function on(k, d) {
   if (k === 'enter') { ui.title(d, game.short, game.w.mix); snd.world(d, game.w.mix); ui.streak(game.streak, game.need); if (d !== game.stats.from || game.stats.real > .1) { snd.play('enter'); stage.spark(LORE[d].sky[1], .55); stage.ripple(1.2); } snd.quiet = !!game.mods.mute; keep(); }
   else if (k === 'met') { snd.play('met'); if (d.kind === 'duet') save.seen.pair = 1; stage.ripple(1); stage.kick = 1; stage.spark(LORE[game.i].accent, .16); if (d.line !== '.') ui.say(d.line, 5.5); else ui.say('It looks at you. It was never not looking.', 5); if (coach < 4) coach = 4; }
   else if (k === 'streak') ui.streak(d, game.need);
-  else if (k === 'vertigo') { ui.streak(game.need, game.need); snd.play('vertigo'); stage.ripple(2); stage.kick = 1.6; ui.toast('Vertigo', 'Time is free. Everything counts double', 2.6); }
+  else if (k === 'vertigo') { ui.streak(d || 4, d || 4); snd.play('vertigo'); stage.ripple(2); stage.kick = 1.6; ui.toast('Vertigo', 'Time is free. Everything counts double', 2.6); }
   else if (k === 'call') { snd.play('call'); ui.hush(); body.classList.add('calling'); stage.shakeA = 1.4; stage.ripple(2); ui.toast(LORE[d].short, CALLS[d][0], 1.5); }
   else if (k === 'called') { snd.play('called'); body.classList.remove('calling'); stage.spark(LORE[d].accent, .75); stage.ripple(2); stage.kick = 1.4; stage.shakeA = 1; ui.toast(CALLS[d][1], '', 2.6); }
   else if (k === 'gathered') stage.kick = 1;
@@ -75,7 +75,8 @@ const input = new Input($('#c'), {
   active: () => state === 'fall' && !paused && !game.audience, rewind: () => game.tryRewind(), pause: () => { if (state === 'fall' && !game.audience) paused ? act('resume-now') : pause(); }, mute: () => mute(), call: k => { const i = save.oaths[k]; if (i !== undefined) game.call(i); }, blur: () => { if (state === 'fall' && !paused && !game.audience) pause(); },
   dialBox: () => { const r = $('#dial').getBoundingClientRect(); return { left: r.left, top: r.top + 12, height: r.height - 24 }; }, depth: () => {},
   confirm: () => { const b = document.activeElement?.closest?.('#screen button, #screen input') || $('#screen [data-focus]') || $('#screen button'); b?.click(); },
-  back: () => { if (paused) act('resume-now'); else if (state === 'fall' && game.audience) act('refuse'); else { const b = $('#screen [data-a="back"], #screen [data-a="home"]'); b?.click(); } } });
+  back: () => { if (paused) act('resume-now'); else if (state === 'fall' && game.audience) $('#screen [data-a="refuse"]')?.click();      // never before the offer is on screen
+    else { const b = $('#screen [data-a="back"], #screen [data-a="home"]'); b?.click(); } } });
 if (input.touch) body.classList.add('touch');
 function mute() { save.opts.sound = snd.toggle(); ui.sound(snd.on); keep(); }
 function pause() { paused = true; body.classList.add('paused'); input.clear(); ui.screen(ui.help(input.touch, save, true, game), act); wire(); }

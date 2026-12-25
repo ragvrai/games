@@ -231,3 +231,17 @@ test('Quickgarden 0.9x hummingbird locks under Steady Dial and UI advice directi
   g.clock.p = 0; // faster than target (g.p < f.p - f.hw)
   assert.equal(ui.advice(g, slowTarget), 'Slow down');
 });
+
+test('picture quality settles instead of flickering, on any machine', async () => {
+  const { Pace } = await import('../src/pace.js');
+  for (const [cost, most, least] of [[8, 0, 1], [15, 0, 1], [18, 9, .8], [22, 9, .6], [30, 12, .5], [50, 5, .45], [170, 5, .45]]) {      // ms per frame at full quality, on a 60 Hz screen
+    const p = new Pace(); let t = 0, n = 0, slow = 0, f = 0; while (t < 180000) { const ms = Math.ceil(cost * (.25 + .75 * p.quality ** 2) / 16.67 - 1e-9) * 16.67; if (p.step(ms)) n++; t += ms; f++; if (ms > 17) slow++; }
+    assert.ok(n <= most, `${cost} ms: ${n} changes`); assert.ok(p.quality >= least - .01, `${cost} ms: ends at ${p.quality}`); if (cost < 40) assert.ok(slow / f < .08, `${cost} ms: ${(100 * slow / f).toFixed(0)}% slow frames`);
+  }
+  const p = new Pace(); for (let i = 0; i < 200; i++) p.step(33.3); assert.ok(p.quality < 1); for (let i = 0; i < 1500; i++) p.step(16.7); assert.equal(p.quality, 1, 'a passing hitch is forgiven');
+});
+
+test('rushing takes you to a fast resident, but all the way when the Hour is behind you', () => {
+  const go = hunted => { const g = newGame(save(9999), 25); g.start('fall', 5); g.clock.steady = true; g.w.obs.length = 0; g.w.rift = null; const e = g.w.encs[3]; g.w.encs.forEach(q => { if (q !== e) q.state = -1; }); g.T = e.Te - 1.5; g.pos.y = -g.T * 60; if (hunted) g.hunt = { h: 60, age: 0 }; for (let i = 0; i < 25; i++) g.update(dt, { x: 0, z: 0, haste: true }); return [g.clock.p, e.p]; };
+  const [p, mark] = go(false); near(p, mark, .005); assert.ok(go(true)[0] < mark - .02);
+});

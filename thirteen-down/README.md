@@ -46,7 +46,7 @@ Depth is a function of world-time and nothing else, so slowing, stopping, bounci
 | `src/meet.js` | every kind of meeting |
 | `src/game.js` | the fall itself, no rendering |
 | `src/world.js`, `src/worlds/` | building the thirteen worlds |
-| `src/kit.js`, `src/view.js`, `src/stage.js` | shader, post-processing, camera |
+| `src/kit.js`, `src/view.js`, `src/stage.js`, `src/pace.js` | shader, post-processing, camera, picture quality |
 | `src/sound.js` | live music and effects |
 | `src/bot.js` | plays behind the title, and in the tests |
 

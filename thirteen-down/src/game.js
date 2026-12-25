@@ -104,7 +104,7 @@ export class Game {
   met(e, quiet = false) {
     this.favour++; this.stats.met++; const m = this.save.met[this.i] ||= [];
     const fresh = !m[e.idx]; if (this.kind !== 'first') m[e.idx] = 1;
-    this.clock.breathe(38); if (this.mods.swap) this.swapT = 3; if (this.vertigo <= 0 && !this.short) { this.streak++; this.emit('streak', this.streak); if (this.streak >= this.need) { this.streak = 0; this.dizzy++; this.vertigo = VERTIGO; this.hunt = null; this.debt = 0; this.emit('vertigo'); } }
+    this.clock.breathe(38); if (this.mods.swap) this.swapT = 3; if (this.vertigo <= 0 && !this.short) { this.streak++; this.emit('streak', this.streak); const need = this.need; if (this.streak >= need) { this.streak = 0; this.dizzy++; this.vertigo = VERTIGO; this.hunt = null; this.debt = 0; this.emit('vertigo', need); } }
     this.gain(e.xp * (fresh ? 1 : .8)); this.emit(quiet ? 'gathered' : 'met', e);
   }
   gain(n) {
@@ -141,7 +141,7 @@ export class Game {
     if (this.rewind > 0) { const s = Math.min(this.rewind, dt * 2.4); this.rewind -= s; dT = -s; if (this.rewind <= 0) this.emit('rewound'); }
     else {
       const f = this.focus, band = f && f.hw < 1 && !f.state && f.dy > -130 ? f : null;
-      const aim = f && !f.state && !this.ground && f.dy > -230 ? f.p : null; const said = c.step(dt, { ...input, aim, held: !!f?.held || this.vertigo > 0 || this.free > 0 || this.hold > 0, band, ...(this.stun > 0 ? { hold: 0, want: null, haste: false } : {}) });
+      const aim = f && !f.state && !this.ground && f.dy > -230 && !(this.hunt && input.haste) ? f.p : null; const said = c.step(dt, { ...input, aim, held: !!f?.held || this.vertigo > 0 || this.free > 0 || this.hold > 0, band, ...(this.stun > 0 ? { hold: 0, want: null, haste: false } : {}) });
       if (said) this.emit(said);
       const k = this.hold > 0 ? 0 : c.now; this.flow = Math.min(1, this.flow + 2.1 * k * dt); dT = k * this.flow * dt; if (k < this.stats.slowest) this.stats.slowest = k;
     }
