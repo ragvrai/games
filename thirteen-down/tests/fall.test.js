@@ -126,7 +126,7 @@ test('nobody holds court at Home, and every other court can be drawn', async () 
   const s = save(9999), g = newGame(s); g.start('fall', 12); g.favour = 8; g.T = g.w.dur * .86; for (let i = 0; i < 60; i++) { g.update(dt, still); assert.equal(g.audience, false); }
   const el = () => ({ getContext: () => ({}), getBoundingClientRect: () => ({}), clientWidth: 1, clientHeight: 1 }); globalThis.document = { querySelector: el }; globalThis.addEventListener = () => {}; globalThis.devicePixelRatio = 1; globalThis.innerWidth = 800;
   const { UI } = await import('../src/ui.js'), ui = new UI(); delete globalThis.document;
-  for (let i = 0; i < 13; i++) { g.start('fall', i); assert.equal(!!g.w.sovT, i < 12, LORE[i].name); if (i < 12) for (const oaths of [[], [RIVAL[i]], [0, 1, 2]]) assert.match(ui.court(i, { ...s, oaths }), /Swear loyalty/); }
+  for (let i = 0; i < 13; i++) { g.start('fall', i); assert.equal(!!g.w.sovT, i < 12, LORE[i].name); if (i < 12) for (const oaths of [[], [RIVAL[i]], [0, 1, 2]]) assert.match(ui.court(i, { ...s, oaths }), /Swear to/); }
 });
 
 test('no obstacle sits on top of a meeting, and there is always a way past', () => {
