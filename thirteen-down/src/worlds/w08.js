@@ -1,5 +1,5 @@
 // VIII. Thunderhead. The weather, from the inside.
-import { kit, mesh, TAU, T, puffMat, puffGeo, hex } from '../kit.js';
+import { kit, mesh, TAU, T, U, puffMat, puffGeo, hex } from '../kit.js';
 import { person } from '../models.js';
 
 const FLASH = `float fk=floor(uT*2.6+vA.x*3.); float fh=h11(fk+floor(vA.x*23.)*3.7); float ff=fract(uT*2.6+vA.x*3.); float fl=step(.86,fh)*exp(-ff*4.)*(.6+.4*sin(ff*60.));`;
@@ -47,6 +47,6 @@ export default {
     const k = kit().add('sph', [1, 20, 16], { c: dark, s: [16, 32, 13], p: [0, -4, 0] }).add('sph', [1, 20, 16], { c: '#3d4670', s: [11, 12, 12], p: [0, 36, 6] }).add('cone', [4.6, 18, 5], { c: E, g: .35, p: [0, 32, 22], r: [Math.PI / 2 + .35, 0, 0] });
     for (const s of [-1, 1]) k.add('sph', [2.5, 12, 10], { c: '#fffbe0', g: 1, p: [s * 6, 39, 15], s: [1.3, .7, .5] }).add('box', [8, 1.6, 2], { c: dark, p: [s * 6.4, 42.4, 15], r: [0, 0, s * .4] }); for (let i = 0; i < 7; i++) k.add('cone', [1.5, 18 - Math.abs(i - 3) * 2, 4], { c: i % 2 ? E : '#3d4670', g: i % 2 ? .8 : 0, p: [(i - 3) * 3, 52 - Math.abs(i - 3) * 1.6, 0], r: [-.3, 0, -(i - 3) * .2] }); for (let i = 0; i < 7; i++) feather(k, (i - 3) * 2.4, -32, 60, -Math.PI / 2 + (i - 3) * .14, 1, i); for (let i = 0; i < 5; i++) k.add('poly', [[[-6 + i, 0], [0, -5], [6 - i, 0], [0, -2]], .6], { c: E, g: .9, p: [0, 14 - i * 8, 12.6 - i * .3] });
     b.add(mesh(k.build(), m)); const halo = [0, 1, 2, 3, 4].map(i => { const o = mesh(jag(w.rng, 90, 7, .7).build(), w.mat({ uniforms: { uK: { value: 0 } }, decl: 'uniform float uK;', color: 'if(uK<.04)discard;glow=1.;col*=uK*2.2;' })); o.position.set((i - 2) * 48, 96, -26); b.add(o); return o; });
-    return { group: g, look: [0, 18, Z], update() { const t = performance.now() / 1000; wing.forEach((o, i) => o.rotation.z = (i ? 1 : -1) * (.12 + Math.sin(t * 1.1) * .2)); b.position.y = 14 - Math.sin(t * 1.1) * 4; halo.forEach((o, i) => { const c = t * .9 + i * .37, f = c % 1; o.material.uniforms.uK.value = Math.sin(Math.floor(c) * 12.9 + i * 7) > .1 ? Math.exp(-f * 5) : 0; }); } };
+    return { group: g, look: [0, 18, Z], update() { const t = U.uReal.value; wing.forEach((o, i) => o.rotation.z = (i ? 1 : -1) * (.12 + Math.sin(t * 1.1) * .2)); b.position.y = 14 - Math.sin(t * 1.1) * 4; halo.forEach((o, i) => { const c = t * .9 + i * .37, f = c % 1; o.material.uniforms.uK.value = Math.sin(Math.floor(c) * 12.9 + i * 7) > .1 ? Math.exp(-f * 5) : 0; }); } };
   },
 };

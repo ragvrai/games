@@ -1,5 +1,5 @@
 // VII. The Hourglass. Everyone in here has been late for centuries.
-import { kit, mesh, TAU, T, puffMat, puffGeo } from '../kit.js';
+import { kit, mesh, TAU, T, U, puffMat, puffGeo } from '../kit.js';
 import { person, hand } from '../models.js';
 
 const SAND = '#f2bd6a', SAND2 = '#c9774a', STONE = '#e8c79a', TEAL = '#1f7f8a';
@@ -48,6 +48,6 @@ export default {
     const gl = mesh(kit().add('lathe', [prof, 36], { c: '#c8fff4' }).build(), w.mat({ blend: 'soft', alpha: .3, color: 'alpha=.10+.75*pow(1.-abs(dot(N,V)),2.); glow=.25;' })); gl.renderOrder = 4; glass.add(gl);
     const H = [-1, 1].map(s => { const h = mesh(hand('#e8a05a', .62, undefined, -s).build(), w.mat({ color: 'float gn=fbm(vP.xy*9.+vec2(0.,uReal*.5)); col*=.82+.36*gn; col=mix(col,vec3(1.,.86,.55),smoothstep(.62,.7,gn)*.5);' })); h.scale.setScalar(24); h.position.set(s * 47, -8, 12); h.rotation.set(0, -s * 1.15, -s * .35); b.add(h); return h; });
     const face = kit(); for (const s of [-1, 1]) face.add('sph', [3.6, 14, 10], { c: '#fff2c0', g: 1, p: [s * 12, 76, -14], s: [1.8, .5, .5] }); face.add('sph', [30, 30, 20], { c: '#c98a5a', c2: '#e8b070', p: [0, 78, -34], s: [1, 1.1, .8] }); face.add('cone', [38, 44, 26], { c: '#1f7f8a', c2: '#28b0b8', p: [0, 104, -38] }).add('torus', [29, 3, 8, 40], { c: '#ffe2a6', p: [0, 88, -34], r: [Math.PI / 2, 0, 0] }); b.add(mesh(face.build(), m));
-    return { group: g, look: [0, 26, Z], update() { const t = performance.now() / 1000; glass.rotation.z = Math.sin(t * .35) * .16; H.forEach((h, i) => { h.position.y = -8 + Math.sin(t * .35) * (i ? 6 : -6); }); } };
+    return { group: g, look: [0, 26, Z], update() { const t = U.uReal.value; glass.rotation.z = Math.sin(t * .35) * .16; H.forEach((h, i) => { h.position.y = -8 + Math.sin(t * .35) * (i ? 6 : -6); }); } };
   },
 };

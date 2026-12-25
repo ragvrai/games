@@ -7,7 +7,9 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const pace = t => t <= 0 ? 'a full stop' : t >= .1 ? t.toFixed(2) + 'x' : t.toFixed(3).replace(/0$/, '') + 'x';
 export const span = s => { s = Math.round(s); const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : m ? `${m} min ${s % 60} s` : `${s} s`; };
-const dark = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 125; };
+const lum = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; };
+const dark = c => lum(c) < 125;
+let _tagV = null;
 const SOUND = { on: '<svg viewBox="0 0 24 24"><path d="M4 9.5h4l5-4.5v14l-5-4.5H4zM16.5 8.5q3.5 3.5 0 7M19 6q6 6 0 12"/></svg>', off: '<svg viewBox="0 0 24 24"><path d="M4 9.5h4l5-4.5v14l-5-4.5H4zM17 9.5l5 5M22 9.5l-5 5"/></svg>' };
 
 export class UI {
@@ -38,7 +40,7 @@ export class UI {
     this.dial(g, opt); this.tag(g, cam, dt);
   }
   tag(g, cam, dt) {
-    const E = this.el.tag, f = g.audience || g.calling || g.rewind > 0 ? null : g.focus; let on = 0; if (f && f.mark && !(this.cardT > .3 && (innerWidth < 760 || this.cardB))) { const dy = f.mark.y - g.pos.y; if (dy > -190 && dy < 20) { const m = f.kind === 'gate' ? f.at : f.mark, q = cam.position.clone().set(m.x, m.y, m.z).project(cam); if (q.z < 1) { on = smooth(-190, -130, dy); const x = clamp((q.x * .5 + .5) * innerWidth, 130, innerWidth - 240), y = clamp((-q.y * .5 + .5) * innerHeight + 34 + Math.min(150, 900 / Math.max(6, g.pos.y - m.y + 12)), 110, innerWidth < 760 ? innerHeight * .5 : innerHeight - 190); this.tx = this.tag0 === f ? this.tx + (x - this.tx) * (1 - Math.exp(-dt * 14)) : x; this.ty = this.tag0 === f ? this.ty + (y - this.ty) * (1 - Math.exp(-dt * 14)) : y; this.tag0 = f; E.style.transform = `translate(${this.tx.toFixed(1)}px,${this.ty.toFixed(1)}px)`; } }
+    const E = this.el.tag, f = g.audience || g.calling || g.rewind > 0 ? null : g.focus; let on = 0; if (f && f.mark && !(this.cardT > .3 && (innerWidth < 760 || this.cardB))) { const dy = f.mark.y - g.pos.y; if (dy > -190 && dy < 20) { const m = f.kind === 'gate' ? f.at : f.mark; _tagV ||= cam.position.clone(); const q = _tagV.set(m.x, m.y, m.z).project(cam); if (q.z < 1) { on = smooth(-190, -130, dy); const x = clamp((q.x * .5 + .5) * innerWidth, 130, innerWidth - 240), y = clamp((-q.y * .5 + .5) * innerHeight + 34 + Math.min(150, 900 / Math.max(6, g.pos.y - m.y + 12)), 110, innerWidth < 760 ? innerHeight * .5 : innerHeight - 190); this.tx = this.tag0 === f ? this.tx + (x - this.tx) * (1 - Math.exp(-dt * 14)) : x; this.ty = this.tag0 === f ? this.ty + (y - this.ty) * (1 - Math.exp(-dt * 14)) : y; this.tag0 = f; E.style.transform = `translate(${this.tx.toFixed(1)}px,${this.ty.toFixed(1)}px)`; } }
       this.set(E.children[0], f.kind === 'spell' ? f.spelled : f.name); this.set(E.children[1], this.advice(g, f)); E.classList.toggle('in', !!f.held || !!f.ready); }
     this.ta = (this.ta || 0) + (on - (this.ta || 0)) * (1 - Math.exp(-dt * 9)); E.style.opacity = this.ta.toFixed(2);
   }
@@ -46,7 +48,7 @@ export class UI {
     const floor = g.clock.floor, d = f.near(g); if (f.hw > 1) return f.hint();
     if (f.kind === 'duet' && g.rank < REWIND_RANK) return 'Needs two of you. Come back when you can rewind';
     if (f.kind === 'duet' && !f.both) return f.ready ? (this.touch ? 'Now tap Rewind' : 'Now press R to rewind') : f.hint(); if (f.p > floor + f.hw) return `Lives at ${pace(f.tempo)}. You can't go that slow yet`; if (f.p < -.02 && !g.clock.canHaste) return `Lives at ${f.tempo}x. You can't go that fast yet`;
-    if (g.p < f.p - f.hw) return f.p < .02 ? 'Faster' : g.p < 0 ? 'Slower' : 'Slow down'; if (g.p > f.p + f.hw) return f.p + f.hw < 0 ? (this.touch ? 'Too slow. Push the dial up' : 'Too slow. Hold F to hurry') : 'Too slow. Ease off'; if (!f.held && f.kind !== 'gate' && f.kind !== 'wind' && f.kind !== 'pluck' && d > f.rad) return 'Closer'; return f.held && f.kind === 'meet' ? 'Stay with it' : f.hint();
+    if (g.p < f.p - f.hw && !(f.kind === 'pollen' && g.p < 0)) return g.p < 0 ? 'Ease off hurry' : 'Slow down'; if (g.p > f.p + f.hw) return f.p + f.hw < 0 ? (this.touch ? 'Too slow. Push the dial up' : 'Too slow. Hold F to hurry') : 'Too slow. Ease off'; if (!f.held && f.kind !== 'gate' && f.kind !== 'wind' && f.kind !== 'pluck' && d > f.rad) return 'Closer'; return f.held && f.kind === 'meet' ? 'Stay with it' : f.hint();
   }
   // The dial: ordinary time at the top, stillness at the bottom, and whoever is near marked on it.
   dial(g, opt) {
@@ -80,7 +82,7 @@ export class UI {
   }
   taken(st, g, s) { return `<section class="end hard"><div><h2>The Hour keeps you.</h2><q>${g.record ? 'Nobody has ever made it wait this long.' : 'It checks its list, and draws a line through you, and is not unkind about it.'}</q><div class="sum"><div><b>${st.worlds}</b><span>worlds deep${g.record ? ', your deepest yet' : `. Your deepest is ${s.best.worlds}`}</span></div><div><b>${st.met}</b><span>met</span></div><div><b>${span(st.real)}</b><span>stolen</span></div><div><b>${st.calls}</b><span>favours called in</span></div></div><div class="row"><button class="go" data-a="endless" data-focus>Fall again</button><button class="alt" data-a="home">Rest</button></div></div></section>`; }
   well(s) {
-    return `<section class="well"><h2>Choose a world</h2><ol>${LORE.map((l, i) => { const m = s.met[i] || []; const dots = `<em aria-label="${m.filter(Boolean).length} of 9 met">${l.folk.map((_, k) => `<i class="${m[k] ? 'y' : ''}"></i>`).join('')}</em>`; const oath = s.oaths.includes(i) ? `Sworn to ${l.short}` : s.spurned.includes(i) ? `${l.short} remembers` : m.length ? l.sov : ''; return i <= s.reached ? `<li><button data-a="from" data-v="${i}" ${i === s.reached ? 'data-focus' : ''} style="--c1:${l.sky[3]};--c2:${i === 8 ? '#8fa3bd' : l.sky[i === 11 ? 2 : 2]}"><b>${i + 1}</b><b>${esc(l.name)}</b><small>${esc(oath)}</small>${dots}</button></li>` : `<li><div><b>${i + 1}</b><b>Not reached yet</b></div></li>`; }).join('')}</ol><div class="row"><button class="alt" data-a="home">Back</button></div></section>`;
+    return `<section class="well"><h2>Choose a world</h2><ol>${LORE.map((l, i) => { const m = s.met[i] || []; const dots = `<em aria-label="${m.filter(Boolean).length} of 9 met">${l.folk.map((_, k) => `<i class="${m[k] ? 'y' : ''}"></i>`).join('')}</em>`; const oath = s.oaths.includes(i) ? `Sworn to ${l.short}` : s.spurned.includes(i) ? `${l.short} remembers` : m.length ? l.sov : ''; const c1 = i === 9 ? '#a91815' : l.sky[3], c2 = i === 8 ? '#a8bad0' : i === 9 ? '#e0462c' : l.sky[2]; const cls = i === 0 || i === 8 ? ' class="lit"' : lum(c1) > 135 || lum(c2) > 160 ? ' class="scrim"' : ''; return i <= s.reached ? `<li><button${cls} data-a="from" data-v="${i}" ${i === s.reached ? 'data-focus' : ''} style="--c1:${c1};--c2:${c2}"><b>${i + 1}</b><b>${esc(l.name)}</b><small>${esc(oath)}</small>${dots}</button></li>` : `<li><div><b>${i + 1}</b><b>Not reached yet</b></div></li>`; }).join('')}</ol><div class="row"><button class="alt" data-a="home">Back</button></div></section>`;
   }
   court(i, s) {
     const l = LORE[i], rv = RIVAL[i], broke = s.oaths.includes(rv) ? rv : s.oaths.length >= MAX_OATHS ? s.oaths[0] : -1;

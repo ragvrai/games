@@ -49,8 +49,15 @@ export class Chain extends Meet {
     this.i = 0; this.hits = 0; this.above = this.n * this.gap; this.mark = this.items[0];
   }
   revive() { super.revive(); this.items.forEach(b => { b.hit = 0; }); this.i = 0; this.hits = 0; }
-  tick(g, dt) {
-    while (this.i < this.n && g.pos.y < this.items[this.i].y - 1) {      // passed one
+  tick(g, dt, dT) {
+    if (dT < 0) {
+      while (this.i > 0 && g.pos.y > this.items[this.i - 1].y + 1) {
+        this.i--; const b = this.items[this.i];
+        if (b.hit === 1) this.hits = Math.max(0, this.hits - 1);
+        b.hit = 0; b.t = 0; this.progress = this.hits / this.n;
+      }
+    }
+    while (dT >= 0 && this.i < this.n && g.pos.y < this.items[this.i].y - 1) {      // passed one
       const b = this.items[this.i]; const d = Math.hypot(g.pos.x - b.x, g.pos.z - b.z);
       if (d < this.rad * g.reach && this.inBand(g.p)) { b.hit = 1; b.t = 0; this.hits++; g.emit('note', this.i); } else { b.hit = -1; g.emit('sour', this.i); }
       this.i++; this.progress = this.hits / this.n;
@@ -91,9 +98,16 @@ export class Spell extends Meet {
     });
     this.i = 0; this.good = 0; this.above = this.word.length * this.gap; this.mark = this.steps[0].right;
   }
-  revive() { super.revive(); this.i = 0; this.good = 0; this.steps.forEach(s => s.cards.forEach(c => c.hit = 0)); }
-  tick(g) {
-    while (this.i < this.steps.length && g.pos.y < this.steps[this.i].y) {
+  revive() { super.revive(); this.i = 0; this.good = 0; this.steps.forEach(s => { s.done = false; s.cards.forEach(c => c.hit = 0); }); }
+  tick(g, dt, dT) {
+    if (dT < 0) {
+      while (this.i > 0 && g.pos.y > this.steps[this.i - 1].y + 1) {
+        this.i--; const s = this.steps[this.i];
+        if (s.done) this.good = Math.max(0, this.good - 1);
+        s.done = false; s.cards.forEach(c => c.hit = 0); this.progress = this.good / this.steps.length;
+      }
+    }
+    while (dT >= 0 && this.i < this.steps.length && g.pos.y < this.steps[this.i].y) {
       const s = this.steps[this.i]; let got = null;
       for (const c of s.cards) if (Math.hypot(g.pos.x - c.x, g.pos.z - c.z) < this.rad * g.reach && !got?.ok) got = c;
       if (got?.ok) { got.hit = 1; this.good++; g.emit('note', this.i); } else { if (got) got.hit = -1; g.emit('sour', this.i); }
@@ -117,11 +131,12 @@ export class Pollen extends Meet {
     this.carry = false; this.above = this.drop + 4; this.mark = this.first; this.match = this.blooms[k];
   }
   revive() { super.revive(); this.carry = false; this.tried = false; this.mark = this.first; }
-  tick(g) {
+  tick(g, dt, dT) {
+    if (dT < 0 && (this.tried || this.carry) && g.pos.y > this.first.y + 1) { this.tried = false; this.carry = false; this.progress = 0; this.mark = this.first; }
     const open = this.inBand(g.p) || g.p < 0;
-    if (!this.carry && !this.tried && g.pos.y < this.first.y) { this.tried = true; if (Math.hypot(g.pos.x - this.first.x, g.pos.z - this.first.z) < this.rad * g.reach && open) { this.carry = true; this.progress = .5; g.emit('note', 0); } else this.miss(g); }
+    if (dT >= 0 && !this.carry && !this.tried && g.pos.y < this.first.y) { this.tried = true; if (Math.hypot(g.pos.x - this.first.x, g.pos.z - this.first.z) < this.rad * g.reach && open) { this.carry = true; this.progress = .5; g.emit('note', 0); } else this.miss(g); }
     if (this.carry) { this.mark = this.match;
-      if (g.pos.y < this.match.y) { if (Math.hypot(g.pos.x - this.match.x, g.pos.z - this.match.z) < this.rad * g.reach && open) this.done(g); else { this.carry = false; this.miss(g); } } }
+      if (dT >= 0 && g.pos.y < this.match.y) { if (Math.hypot(g.pos.x - this.match.x, g.pos.z - this.match.z) < this.rad * g.reach && open) this.done(g); else { this.carry = false; this.miss(g); } } }
     this.held = false;
   }
   hint() { return this.carry ? 'Now the matching bloom' : 'Touch the bloom, stay fast'; }
@@ -169,19 +184,25 @@ export class Pluck extends Meet {
     super(w, { kind: 'pluck', vr: .86, n: 4, rad: 4.2, below: 44, above: 26, hw: .1, xp: 50, x: 0, z: 0, ...o }); const r = w.rng, a = r.r(0, TAU);
     this.items = Array.from({ length: this.n }, (_, i) => ({ a: a + i * TAU / this.n * 1.0 + r.r(-.3, .3), land: this.Te + .35 + i * .34, x: 0, y: 0, z: 0, got: 0 })); this.got = 0; this.lost = 0;
   }
-  revive() { super.revive(); this.items.forEach(i => i.got = 0); this.got = this.lost = 0; }
-  tick(g) {
+  revive() { super.revive(); this.items.forEach(i => { i.got = 0; i.pickedAt = 0; }); this.got = this.lost = 0; }
+  tick(g, dt, dT) {
     let next = null; this.held = false;
+    if (dT < 0) {
+      for (const b of this.items) {
+        if (b.got === -1 && g.T < b.land) { b.got = 0; this.lost = Math.max(0, this.lost - 1); }
+        else if (b.got === 1 && g.T < (b.pickedAt || b.land)) { b.got = 0; b.pickedAt = 0; this.got = Math.max(0, this.got - 1); }
+      }
+    }
     for (const b of this.items) {
       if (b.got) continue; const left = b.land - g.T, d = Math.max(0, left) * 17 + 1;
       b.x = this.at.x + Math.cos(b.a) * d; b.z = this.at.z + Math.sin(b.a) * d; b.y = this.at.y + Math.min(6, d * .18) + 1;
-      if (left <= 0) { b.got = -1; this.lost++; g.emit('sour', 0); continue; }
+      if (dT >= 0 && left <= 0) { b.got = -1; this.lost++; g.emit('sour', 0); continue; }
       if (this.engaged && d < 26 && !next) next = b;
-      if (this.engaged && d < 26 && this.inBand(g.p)) { this.held = true; if (Math.hypot(g.pos.x - b.x, g.pos.z - b.z) < this.rad * g.reach) { b.got = 1; this.got++; g.emit('note', this.got); } }
+      if (dT >= 0 && this.engaged && d < 26 && this.inBand(g.p)) { this.held = true; if (Math.hypot(g.pos.x - b.x, g.pos.z - b.z) < this.rad * g.reach) { b.got = 1; b.pickedAt = g.T; this.got++; g.emit('note', this.got); } }
     }
     if (next) this.mark = next; else this.mark = this.at;
     this.progress = this.got / this.n;
-    if (this.got + this.lost >= this.n) { if (this.got >= this.n - 1) this.done(g); else this.miss(g); }
+    if (dT >= 0 && this.got + this.lost >= this.n) { if (this.got >= this.n - 1) this.done(g); else this.miss(g); }
   }
   hint() { return `Pluck the arrows: ${this.got} of ${this.n}`; }
 }
@@ -189,7 +210,8 @@ export class Pluck extends Meet {
 // XI: a drum throws you back up the way you came.
 export class Drum extends Meet {
   constructor(w, o) { super(w, { kind: 'drum', vr: 0, rad: 7.5, above: 4, below: 80, tempo: .5, hw: 9, xp: 48, n: 3, ...o }); this.hits = 0; this.x0 = this.x; this.z0 = this.z; }
-  place(T, out = this.at) { out.x += (this.x - out.x) * .12; out.z += (this.z - out.z) * .12; out.y = -this.depth; return out; }
+  place(T, out = this.at) { if (out !== this.at) { out.x = this.x; out.z = this.z; } out.y = -this.depth; return out; }
+  update(g, dt, dT) { const k = 1 - Math.exp(-dt * 8); this.at.x += (this.x - this.at.x) * k; this.at.z += (this.z - this.at.z) * k; super.update(g, dt, dT); }
   revive() { super.revive(); this.hits = 0; this.x = this.x0; this.z = this.z0; }
   tick(g, dt, dT) {
     if (g.pos.y <= this.at.y && dT > 0) {

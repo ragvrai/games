@@ -1,5 +1,5 @@
 // VI. Quickgarden. It is always the best day of its life.
-import { kit, mesh, TAU, T, puffMat, puffGeo } from '../kit.js';
+import { kit, mesh, TAU, T, U, puffMat, puffGeo } from '../kit.js';
 import { mask, FLAP } from '../models.js';
 
 const HUES = ['#f0308a', '#ffffff', '#ffc91f', '#4a63ff'], HEART = ['#ffd84a', '#f7a01f', '#b8400f', '#fff2a0'];
@@ -19,7 +19,7 @@ export default {
   folk: () => [{ kind: 'pollen', hue: 0 }, { tempo: .9, vr: .86, hw: .13, sway: 4, need: .75 }, { kind: 'pollen', hue: 1 }, { tempo: 1.7, vr: .9, hw: .08, sway: 4, need: .6, xp: 45, win: 1.7, rad: 11 }, { kind: 'pollen', hue: 2 }, { tempo: .8, vr: .86, hw: .12, sway: 6, need: .75 }, { kind: 'pollen', hue: 3 }, { tempo: 1.9, vr: .92, hw: .075, sway: 5, need: .7, xp: 55, win: 1.8, rad: 11 }],
   folkMat: { local: `if(position.y>-50.){${FLAP(46, .9, .35)}}` },
   dress(e, w, m) {
-    if (e.kind === 'pollen') { const g = new T.Group(), mk = (b) => { const u = w.mat({ local: FOLD }); const o = mesh(flower(HUES[b.hue], HEART[b.hue], 9).build(), u); o.scale.setScalar(6.6); o.position.set(b.x, b.y, b.z); const st = mesh(kit().add('tube', [[[0, 0, 0], [1.5, -14, 1], [-1, -30, -1], [2, -52, 0]], .45, 18, 6], { c: '#3f9a4a' }).add('poly', [[[0, 0], [4, 2], [9, 0], [4, -2]]], { c: '#57b04f', p: [1, -16, 0], r: [-1.2, .3, 0] }).build(), w._st ||= w.mat({}), [b.x, b.y - .4, b.z]); g.add(o, st); return o; }; mk(e.first).userData.f = 1; const bl = e.blooms.map(mk);
+    if (e.kind === 'pollen') { const g = new T.Group(), fm = w._foldMat ||= w.mat({ local: FOLD }), mk = (b) => { const o = mesh(flower(HUES[b.hue], HEART[b.hue], 9).build(), fm); o.scale.setScalar(6.6); o.position.set(b.x, b.y, b.z); const st = mesh(kit().add('tube', [[[0, 0, 0], [1.5, -14, 1], [-1, -30, -1], [2, -52, 0]], .45, 18, 6], { c: '#3f9a4a' }).add('poly', [[[0, 0], [4, 2], [9, 0], [4, -2]]], { c: '#57b04f', p: [1, -16, 0], r: [-1.2, .3, 0] }).build(), w._st ||= w.mat({}), [b.x, b.y - .4, b.z]); g.add(o, st); return o; }; mk(e.first).userData.f = 1; const bl = e.blooms.map(mk);
       const dust = mesh(kit().add('ico', [1.1, 1], { c: HUES[e.hue], g: .9 }).build(), w._st); g.add(dust); e.show = q => { dust.visible = e.carry; dust.position.set(q.pos.x + Math.cos(q.T * 9) * 2.2, q.pos.y + 1, q.pos.z + Math.sin(q.T * 9) * 2.2); if (e.state === 1) bl.forEach((b, i) => { if (e.blooms[i].ok) b.scale.setScalar(6.6 * (1 + .5 * Math.exp(-e.joy * 2))); }); }; return g; }
     const o = mesh(hummer(['', '#1fae7a', '', '#d92a7f', '', '#e8a81f', '', '#3f6fe8'][e.idx]).build(), m); o.scale.setScalar(2.8); e.show = q => { o.position.set(e.at.x, e.at.y + (e.state === 1 ? e.joy * 14 : 0), e.at.z); o.rotation.set(-.35, e.phase + Math.sin(q.T * 1.5) * 1.2, 0); }; return o;
   },
@@ -40,6 +40,6 @@ export default {
     const face = mesh(mask('#c8f08a', undefined, { eye: 'open', dark: '#1f5a3a', glow: '#fff6c0', lip: '#f0308a' }).build(), m, [0, 26, 8]); face.scale.setScalar(22); b.add(face);
     const an = kit(); for (const s of [-1, 1]) { an.add('tube', [[[s * 8, 44, 4], [s * 20, 66, 2], [s * 26, 88, 0], [s * 44, 108, -2]], 1.7, 24, 7], { c: '#6a4a2a' }); for (const [x, y, u, v] of [[20, 66, 40, 74], [26, 88, 14, 104], [34, 98, 56, 96]]) an.add('tube', [[[s * x, y, 1], [s * (x + u) / 2, (y + v) / 2 + 3, 1], [s * u, v, 0]], 1, 12, 6], { c: '#6a4a2a' }).add('ico', [4, 1], { c: '#8fd04f', p: [s * u, v + 2, 0] }).add('ico', [2.4, 1], { c: '#fff', p: [s * u + 3, v - 1, 3] }); } b.add(mesh(an.build(), m));
     const lf = kit(); for (let i = 0; i < 90; i++) { const t = i / 90, a = i * 2.39996, rr = 14 + t * 56; lf.add('poly', [[[0, 0], [7, 4], [18, 3], [26, 0], [18, -3], [7, -4]]], { c: ['#2f8a4a', '#57b04f', '#8fd04f', '#1f6f4a'][i % 4], p: [Math.cos(a) * rr * .6, -8 - t * 130, Math.sin(a) * rr * .45], r: [-.9, -a, 0] }); } b.add(mesh(lf.build(), m));
-    return { group: g, look: [0, 18, Z], update() { const t = performance.now() / 1000; rings.forEach((h, j) => { h.rotation.z = (j % 2 ? -1 : 1) * t * .05; const op = .5 + .5 * Math.sin(t * .9 - j * .5); for (const q of h.children) q.userData.o.rotation.y = -(.75 - op * .7); }); face.rotation.z = Math.sin(t * .5) * .06; } };
+    return { group: g, look: [0, 18, Z], update() { const t = U.uReal.value; rings.forEach((h, j) => { h.rotation.z = (j % 2 ? -1 : 1) * t * .05; const op = .5 + .5 * Math.sin(t * .9 - j * .5); for (const q of h.children) q.userData.o.rotation.y = -(.75 - op * .7); }); face.rotation.z = Math.sin(t * .5) * .06; } };
   },
 };

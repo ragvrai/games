@@ -9,7 +9,7 @@ export class View {
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
     r.outputColorSpace = T.LinearSRGBColorSpace; r.autoClear = true; r.setClearColor(0x000000);
     this.camera = new T.PerspectiveCamera(74, 1, .3, 1400);
-    this.quality = 1; this.scale = Math.min(window.devicePixelRatio || 1, 2); this.ema = 16; this.hold = 0;
+    this.quality = 1; this.scale = Math.min(window.devicePixelRatio || 1, 2); this.ema = 16; this.hold = 0; this.skipN = 0; this.bad = 0; this.good = 0;
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2)); this.quad.frustumCulled = false;
     this.qs = new T.Scene(); this.qs.add(this.quad); this.qc = new T.Camera();
     this.bright = pass(`uniform sampler2D t;uniform vec2 px;void main(){vec3 c=(texture2D(t,v+px*vec2(-1,-1)).rgb+texture2D(t,v+px*vec2(1,-1)).rgb+texture2D(t,v+px*vec2(-1,1)).rgb+texture2D(t,v+px*vec2(1,1)).rgb)*.25;c=min(c,vec3(6.));gl_FragColor=vec4(max(c-1.,0.)*.9,1.);}`, { t: { value: null }, px: { value: new T.Vector2() } });
@@ -26,10 +26,15 @@ void main(){
   float kr=length((v-uD)*a),km=0.; if(uKal>.01){float ka=atan((v.y-uD.y),(v.x-uD.x)*uAsp)+uReal*.22; float seg=6.28318/8.; float fa=abs(mod(ka,seg)-seg*.5); float rr=kr*(.62+.16*sin(uReal*.9)); vec2 ku=vec2(cos(fa+.5+uReal*.1),sin(fa+.5+uReal*.1))*rr/a+uD; ku=abs(mod(ku,2.)-1.); ku=1.-abs(1.-ku); km=uKal*smoothstep(.20,.42,kr+.03*sin(ka*8.)); u=mix(u,ku,step(.5,km+(h21(gl_FragCoord.xy)-.5)*.5)); }
   vec2 dir=u-uC; float m=smoothstep(.12,.85,length(dir*a));
   float s=uRush*.055*m; float ca=.0025*uSlow+.006*uHit+.004*uBack+w*.01;
-  vec3 c=vec3(0.); float j=h21(gl_FragCoord.xy+fract(uReal)*61.);
-  #define TAPS 7
-  for(int i=0;i<TAPS;i++){float k=(float(i)+j)/float(TAPS);c+=texture2D(t,u-dir*s*k).rgb;}
-  c/=float(TAPS);
+  vec3 c; float j=h21(gl_FragCoord.xy+fract(uReal)*61.);
+  if(s>.0004){
+    c=vec3(0.);
+    #define TAPS 7
+    for(int i=0;i<TAPS;i++){float k=(float(i)+j)/float(TAPS);c+=texture2D(t,u-dir*s*k).rgb;}
+    c/=float(TAPS);
+  }else{
+    c=texture2D(t,u).rgb;
+  }
   if(ca>.0004){c.r=mix(c.r,texture2D(t,u+dir*ca*2.5).r,.85);c.b=mix(c.b,texture2D(t,u-dir*ca*2.5).b,.85);}
   c+=texture2D(b,u).rgb*(.85+.35*uSlow);
   float g=dot(c,vec3(.3,.58,.12));
@@ -70,10 +75,16 @@ void main(){
     this.fx.t.value = this.rt.texture; this.fx.b.value = last.texture; this.draw(this.final, null);
   }
   // Trade pixels for smoothness when the machine is struggling, and give them back when it is not.
+  skip(n = 3) { this.skipN = Math.max(this.skipN, n); }
   pace(ms) {
-    if (ms > 200) return; this.ema += (ms - this.ema) * .05; this.hold -= ms;
+    if (this.skipN > 0) { this.skipN--; return; }
+    if (ms <= 0 || ms > 150) return;
+    this.ema += (Math.min(ms, 45) - this.ema) * .06; this.hold -= ms;
     if (this.hold > 0) return;
-    if (this.ema > 24 && this.quality > .45) { this.quality = Math.max(.45, this.quality * .82); this.size(); this.hold = 2500; this.ema = 17; }
-    else if (this.ema < 12 && this.quality < 1) { this.quality = Math.min(1, this.quality * 1.12); this.size(); this.hold = 6000; }
+    if (this.ema > 23.5) { this.bad++; this.good = 0; }
+    else if (this.ema < 18.2) { this.good++; this.bad = 0; }
+    else { this.bad = 0; this.good = 0; }
+    if (this.bad >= 24 && this.quality > .45) { this.quality = Math.max(.45, this.quality * .84); this.size(); this.hold = 2500; this.ema = 17; this.bad = 0; }
+    else if (this.good >= 90 && this.quality < 1) { this.quality = Math.min(1, this.quality * 1.12); if (this.quality > .97) this.quality = 1; this.size(); this.hold = 4000; this.good = 0; }
   }
 }

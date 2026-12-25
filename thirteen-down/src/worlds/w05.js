@@ -1,11 +1,16 @@
 // V. The Unsent Library. Shelves without a floor to stand on.
-import { kit, mesh, TAU, T } from '../kit.js';
+import { kit, mesh, TAU, T, U } from '../kit.js';
 import { hand, FLAP } from '../models.js';
 
 let atlas = null;
+function drawGlyphs(c) {
+  const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 768, 768); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 700 104px Newsreader, Georgia, serif';
+  for (let i = 0; i < 26; i++) x.fillText(String.fromCharCode(65 + i), (i % 6) * 128 + 64, Math.floor(i / 6) * 128 + 70);
+}
 function glyphs() {                                         // A to Z, drawn once
-  if (atlas || typeof document === 'undefined') return atlas; const c = document.createElement('canvas'); c.width = c.height = 768; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 768, 768); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 104px Newsreader, Georgia, serif';
-  for (let i = 0; i < 26; i++) x.fillText(String.fromCharCode(65 + i), (i % 6) * 128 + 64, Math.floor(i / 6) * 128 + 70); atlas = new T.CanvasTexture(c); atlas.flipY = false; return atlas;
+  if (atlas || typeof document === 'undefined') return atlas; const c = document.createElement('canvas'); c.width = c.height = 768; drawGlyphs(c); atlas = new T.CanvasTexture(c); atlas.flipY = false;
+  document.fonts?.ready?.then(() => { drawGlyphs(c); atlas.needsUpdate = true; });
+  return atlas;
 }
 const book = (open, cover = '#ffffff') => { const k = kit(), pg = '#f6e7c8'; for (const s of [-1, 1]) { k.add('box', [1.5, .08, 2.1], { c: cover, p: [s * .8, -.06, 0] }).add('box', [1.4, .2, 1.95], { c: pg, c2: '#fff6e0', p: [s * .74, .08, 0] }); for (let i = 0; i < 6; i++) k.add('box', [.95, .01, .06], { c: '#8a6a50', p: [s * .76, .19, -.7 + i * .26] }); } return k; };
 const SPINES = { local: `
@@ -52,6 +57,6 @@ export default {
     const eye = new T.Group(); eye.position.set(0, 27, 7); eye.add(mesh(kit().add('sph', [11, 28, 20], { c: '#fffaf0', s: [1.25, .85, .6] }).add('torus', [11.4, 1, 8, 40], { c: '#7a1f22', s: [1.25, .85, 1] }).build(), m)); const iris = mesh(kit().add('cyl', [5.2, 5.2, .6, 32], { c: '#3fdc8f', g: .75, r: [Math.PI / 2, 0, 0] }).add('cyl', [2.3, 2.3, .9, 24], { c: '#1a0509', r: [Math.PI / 2, 0, 0] }).add('sph', [.8, 8, 8], { c: '#fff', g: 1, p: [1.6, 1.8, .6] }).build(), m, [0, 0, 6.8]); eye.add(iris); b.add(eye);
     b.add(mesh(kit().add('tube', [[[0, -6, 4], [2, -30, 10], [-6, -60, 14], [4, -96, 10]], 1.6, 30, 4], { c: '#3fdc8f', g: .35, s: [1, 1, .3] }).build(), m));
     const hs = [-1, 1].map(s => { const q = new T.Group(); const h = mesh(hand('#f1d9b8', .55, undefined, -s).build(), m); h.scale.setScalar(9.5); q.add(h); if (s > 0) q.add(mesh(kit().add('cyl', [.4, .2, 40, 6], { c: pg, p: [0, 14, 8], r: [.3, 0, -.5] }).add('poly', [[[0, 0], [5, 8], [6, 24], [1, 32], [-3, 22], [-3, 8]], .4], { c: '#fff', p: [9, 20, 12], r: [.3, 0, -.5] }).build(), m)); q.position.set(s * 60, -6, 30); q.rotation.set(-.5, -s * .5, -s * .2); b.add(q); return q; });
-    return { group: g, look: [0, 16, Z], update(q, dt) { const t = performance.now() / 1000; half.forEach((h, i) => h.rotation.y = (i ? -1 : 1) * (.42 + Math.sin(t * .6) * .07)); iris.position.x = Math.sin(t * .5) * 2.4 - 1.2; iris.position.y = Math.sin(t * .37) * 1.2; eye.scale.y = Math.sin(t * .8) > .985 ? .12 : 1; hs.forEach((h, i) => h.position.y = -6 + Math.sin(t * .7 + i * 1.6) * 4); } };
+    return { group: g, look: [0, 16, Z], update() { const t = U.uReal.value; half.forEach((h, i) => h.rotation.y = (i ? -1 : 1) * (.42 + Math.sin(t * .6) * .07)); iris.position.x = Math.sin(t * .5) * 2.4 - 1.2; iris.position.y = Math.sin(t * .37) * 1.2; eye.scale.y = Math.sin(t * .8) > .985 ? .12 : 1; hs.forEach((h, i) => h.position.y = -6 + Math.sin(t * .7 + i * 1.6) * 4); } };
   },
 };

@@ -162,3 +162,72 @@ test('holding takes the dial to the next person, however early you start, and Sh
   const go = (steady, deep, early) => { const g = newGame(save(9999), 12); g.start('fall', 0); g.clock.steady = steady; const e = g.w.encs[2]; g.w.obs.length = 0; g.w.encs.forEach(q => { if (q !== e) q.state = -1; }); g.T = e.Te - early; g.pos.y = -g.T * 60; e.place(g.T); let t = 0; while (g.T < e.Te + 1 && t < 40 && e.state === 0) { g.update(dt, { to: { x: e.at.x, z: e.at.z }, hold: 1, deep }); g.clock.breath = 100; t += dt; } return e.state; };
   for (const early of [1.2, 2, 3]) assert.equal(go(true, false, early), 1, `started ${early} s early`); assert.notEqual(go(true, true, 2), 1); assert.notEqual(go(false, false, 2), 1, 'by hand, you would have overshot');
 });
+
+test('rewinding mid-encounter rolls back missed sub-steps in Chain, Spell, and Pluck', () => {
+  // Chain (World III bells)
+  const g1 = newGame(save(9999), 14); g1.start('fall', 2); const ch = g1.w.encs.find(e => e.kind === 'chain');
+  g1.T = -ch.items[0].y / g1.w.V - .15; g1.pos.y = -g1.T * g1.w.V; g1.pos.x = 28; g1.pos.z = 28;
+  while (ch.i === 0) g1.update(dt, still);
+  assert.equal(ch.state, 0); assert.equal(ch.i, 1); assert.equal(ch.items[0].hit, -1);
+  assert.equal(g1.tryRewind(), true);
+  while (g1.rewind > 0) g1.update(dt, still);
+  assert.equal(ch.i, 0, 'bell index rolled back'); assert.equal(ch.items[0].hit, 0, 'missed bell restored');
+  // Spell (World V letters)
+  const g2 = newGame(save(9999), 15); g2.start('fall', 4); const sp = g2.w.encs.find(e => e.kind === 'spell');
+  g2.T = -sp.steps[0].y / g2.w.V - .15; g2.pos.y = -g2.T * g2.w.V; g2.pos.x = 28; g2.pos.z = 28;
+  while (sp.i === 0) g2.update(dt, still);
+  assert.equal(sp.state, 0); assert.equal(sp.i, 1);
+  assert.equal(g2.tryRewind(), true);
+  while (g2.rewind > 0) g2.update(dt, still);
+  assert.equal(sp.i, 0, 'letter index rolled back');
+  // Pluck (World X arrows)
+  const g3 = newGame(save(9999), 16); g3.start('fall', 9); const pl = g3.w.encs.find(e => e.kind === 'pluck');
+  g3.T = pl.items[0].land - .1; g3.pos.y = -g3.T * g3.w.V;
+  while (pl.lost === 0) g3.update(dt, still);
+  assert.equal(pl.state, 0); assert.equal(pl.items[0].got, -1);
+  assert.equal(g3.tryRewind(), true);
+  while (g3.rewind > 0) g3.update(dt, still);
+  assert.equal(pl.lost, 0, 'missed arrow restored'); assert.equal(pl.items[0].got, 0);
+});
+
+test('Echo.at never returns NaN even across Hour-catch history gaps', () => {
+  const g = newGame(save(9999), 20); g.start('fall', 3);
+  while (g.T < 2) g.update(dt, { x: .5, z: -.3 });
+  g.history.fill(NaN, Math.floor(1.0 * 60) * 2, Math.floor(1.5 * 60) * 2); // simulate gap from Hour catch
+  g.rewind = 1.8; g.leaveEcho();
+  const echo = g.echoes[0];
+  for (let T = echo.t0; T <= echo.t1; T += .05) {
+    const p = echo.at(T);
+    if (p) { assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z), `NaN at T=${T}`); }
+  }
+});
+
+test('Archivist call falls back when focus is null, and Home resets ground flag on rewind', () => {
+  const s = save(9999); s.oaths = [4]; const g = newGame(s, 22); g.start('fall', 0);
+  g.T = 0.05; g.pos.y = -3; g.focus = null; // too far from first encounter for focus
+  assert.equal(g.call(4), true); while (g.calling) g.update(dt, still);
+  assert.equal(g.stats.met, 1, 'Archivist met the next unmet encounter even with null focus');
+  // Home ground/eager reset on rewind
+  const h = newGame(save(9999), 23); h.start('fall', 12); h.T = h.w.dur * .85; h.pos.y = -h.T * h.w.V;
+  h.update(dt, still); assert.equal(h.ground, true); assert.equal(h.clock.eager, 1.6);
+  assert.equal(h.tryRewind(), true); while (h.rewind > 0) h.update(dt, still);
+  assert.equal(h.ground, false, 'ground cleared above 20%'); assert.equal(h.clock.eager, 1, 'eager reset');
+});
+
+test('Quickgarden 0.9x hummingbird locks under Steady Dial and UI advice direction is accurate', async () => {
+  const g = newGame(save(9999), 25); g.start('fall', 5); g.clock.steady = true;
+  const hb = g.w.encs[1]; // tempo: 0.9, p ≈ 0.0215
+  g.w.obs.length = 0; g.w.encs.forEach(q => { if (q !== hb) q.state = -1; });
+  g.T = hb.Te - 1.5; g.pos.y = -g.T * g.w.V; hb.place(g.T);
+  let t = 0; while (g.T < hb.Te + 1 && t < 20 && hb.state === 0) { g.update(dt, { to: { x: hb.at.x, z: hb.at.z }, hold: 1 }); g.clock.breath = 100; t += dt; }
+  assert.equal(hb.state, 1, 'Steady Dial locked onto 0.9x hummingbird without overshooting');
+  const el = () => ({ getContext: () => ({}), getBoundingClientRect: () => ({}), clientWidth: 1, clientHeight: 1 });
+  globalThis.document = { querySelector: el }; globalThis.addEventListener = () => {}; globalThis.devicePixelRatio = 1; globalThis.innerWidth = 800;
+  const { UI } = await import('../src/ui.js'), ui = new UI(); delete globalThis.document;
+  g.clock.p = -0.14; // hasting (too fast for 0.9x hummingbird if out of band, ok for Pollen!)
+  const pollen = g.w.encs[0];
+  assert.notEqual(ui.advice(g, pollen), 'Faster', 'Pollen accepts haste without contradicting player');
+  const slowTarget = { kind: 'meet', p: 0.015, hw: 0.005, tempo: 0.93, near: () => 1, rad: 9, held: false, hint: () => 'Match' };
+  g.clock.p = 0; // faster than target (g.p < f.p - f.hw)
+  assert.equal(ui.advice(g, slowTarget), 'Slow down');
+});

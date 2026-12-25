@@ -34,7 +34,7 @@ export class Stage {
   }
   dismiss() { const s = this.guest; if (!s) return; s.group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); s.group.removeFromParent(); this.guest = null; U.uPart.value = 0; }
   strange(g, dt) {
-    const w = this.w, y = g.pos.y, put = (r, p, a, face) => { r.on = (r.on || 0) + ((p ? a : 0) - (r.on || 0)) * (1 - Math.exp(-dt * 9)); r.root.visible = r.on > .02; r.m.uniforms.uG.value = r.on; if (!p) return; const vx = clamp((p.x - r.x) / Math.max(dt, .001) / 26, -1, 1); r.x = p.x; r.z = p.z; r.root.position.set(p.x, y - face, p.z); r.root.rotation.set(-1.25, 0, 0); r.b = (r.b || 0) + (vx - (r.b || 0)) * .12; r.root.rotation.z = -r.b * .75; pose(r.J, g.T * 4 + face, { calm: .3, bank: r.b }); };
+    const w = this.w, y = g.pos.y, bk = 1 - Math.exp(-dt * 8), put = (r, p, a, face) => { r.on = (r.on || 0) + ((p ? a : 0) - (r.on || 0)) * (1 - Math.exp(-dt * 9)); r.root.visible = r.on > .02; r.m.uniforms.uG.value = r.on; if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return; const vx = clamp((p.x - r.x) / Math.max(dt, .001) / 26, -1, 1); r.x = p.x; r.z = p.z; r.root.position.set(p.x, y - face, p.z); r.root.rotation.set(-1.25, 0, 0); r.b = (r.b || 0) + (vx - (r.b || 0)) * bk; r.root.rotation.z = -r.b * .75; pose(r.J, g.T * 4 + face, { calm: .3, bank: r.b }); };
     for (let k = 0; k < 3; k++) { const e = g.echoes[k]; put(this.ghosts[k], g.rewind > 0 || !e ? null : e.at(g.T), g.calling ? 0 : .8, .2 + k * .1); }
     const ps = g.past && g.rewind <= 0 && !g.audience && g.kind === 'fall' && !g.pastMet ? g.pastAt(g.T) : null; put(this.ghosts[3], ps, .5, .6);
     const rf = w.rift, d = rf ? y - rf.y : 0, on = rf && !rf.used && d > -12 && d < 420 && !g.stash; this.riftDisc.visible = this.riftRim.visible = !!on; if (on) { const u = this.riftDisc.material.uniforms; u.uOpen.value = smooth(400, 260, d); u.uR.value = rf.r; this.riftRim.scale.setScalar(smooth(400, 300, d) + .001); }
@@ -45,27 +45,34 @@ export class Stage {
   // Build every world once behind the loading bar and compile what it uses, so nothing stutters on arrival.
   // The materials are kept: three.js drops a compiled program when its last material goes.
   async warm(onStep) {
-    this.kept = []; const geo = new T.PlaneGeometry(.01, .01), n = this.domes.length;
+    this.kept = []; const seen = new Set(), geo = new T.PlaneGeometry(.01, .01), n = this.domes.length;
+    const keepMat = (m, inst) => {
+      const k = `${m.vertexShader}\0${m.fragmentShader}\0${inst ? 1 : 0}|${m.blending}|${m.side}|${m.transparent}|${m.depthWrite}|${JSON.stringify(m.defines || {})}`;
+      if (!seen.has(k)) { seen.add(k); this.kept.push(m); return true; }
+      return false;
+    };
     for (let i = 0; i < n; i++) {
-      const s = new T.Scene(), w = new World(i, { seed: 1 }); s.add(w.group, new T.Mesh(geo, this.domes[i]), new T.Mesh(geo, this.gates[i])); if (w.def.twin) w.group.add(new T.Mesh(geo, twinMat(w)));
-      w.group.traverse(o => { o.visible = true; if (o.material) this.kept.push(o.material); });
+      const s = new T.Scene(), w = new World(i, { seed: 1 }), dup = new Set(); s.add(w.group, new T.Mesh(geo, this.domes[i]), new T.Mesh(geo, this.gates[i])); if (w.def.twin) w.group.add(new T.Mesh(geo, twinMat(w)));
+      w.group.traverse(o => { o.visible = true; if (o.material && !keepMat(o.material, o.isInstancedMesh)) dup.add(o.material); });
       try { await this.view.r.compileAsync(s, this.cam); } catch { /* compiled on demand instead */ }
-      w.group.traverse(o => o.geometry?.dispose()); onStep?.((i + 1) / n); await new Promise(r => setTimeout(r));
+      w.group.traverse(o => o.geometry?.dispose()); for (const m of dup) if (!this.kept.includes(m)) m.dispose(); onStep?.((i + 1) / n); await new Promise(r => setTimeout(r));
     }
+    geo.dispose();
     this.view.r.compile(this.scene, this.cam);
   }
   build(i, o) {
+    this.view.skip(4);
     const w = new World(i, o), old = this.w; if (old) { if (o.hold) old.group.removeFromParent(); else old.dispose(); } if (!o.hold && this.kept2) { this.kept2.dispose(); this.kept2 = null; } if (o.hold) this.kept2 = old; this.show(w, !!old, o.back ?? o.next ?? i + 1); return w;
   }
   // Coming back out of a rift: the world was only set aside.
-  resume(w) { this.kept2 = null; const old = this.w; if (old && old !== w) old.dispose(); this.show(w, true); }
+  resume(w, next = w.i + 1) { this.view.skip(3); this.kept2 = null; const old = this.w; if (old && old !== w) old.dispose(); this.show(w, true, next); }
   show(w, soft, next = w.i + 1) {
     this.dismiss();
     const i = w.i; this.w = w; this.scene.add(w.group);
     this.dome.material = this.domes[i]; this.portal.material = this.gates[next] || this.gates[0]; this.portal.position.y = -w.len; this.hasNext = next < this.gates.length;
     this.diver.wear(w.env); this.setWeather({ ...w.weather, ...(w.def.weather || {}) }, w.env); this.arrive = soft ? .1 : 1; this.riftDisc.visible = false; if (w.rift) { this.riftDisc.material = this.gates[w.rift.to]; this.riftDisc.position.set(w.rift.x, w.rift.y, w.rift.z); this.riftRim.position.copy(this.riftDisc.position); } this.riftRim.visible = false;
-    if (this.twin) { this.twin.root.removeFromParent(); this.twin = null; }
-    if (w.def.twin) { this.twin = rig(this.diver.parts, twinMat(w)); this.twin.root.scale.setScalar(1.55); if (!this.twin.root.parent) w.group.add(this.twin.root); }
+    if (this.twin) { this.twin.root.removeFromParent(); this.twinMat?.dispose(); this.twinMat = null; this.twin = null; }
+    if (w.def.twin) { this.twinMat = twinMat(w); this.twin = rig(this.diver.parts, this.twinMat); this.twin.root.scale.setScalar(1.55); if (!this.twin.root.parent) w.group.add(this.twin.root); }
   }
   makeWeather() {
     const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -98,7 +105,8 @@ export class Stage {
     L.p += (Math.max(0, p) - L.p) * k5; L.tempo += ((g.rewind > 0 ? 1.4 : tempo) - L.tempo) * (1 - Math.exp(-dt * 9)); L.flow += ((g.rewind > 0 ? -1 : g.flow) - L.flow) * k5; L.stand = g.standing ? lerp(1.0, 0, g.standing) : undefined; L.sit = smooth(.35, 1, g.sitting || 0);
     U.uReal.value += dt; U.uT.value = g.T; U.uTempo.value = L.tempo; U.uDial.value = L.p; U.uPlayer.value.set(g.pos.x, g.pos.y, g.pos.z);
     this.arrive = Math.min(1, this.arrive + dt * 1.3); U.uArrive.value = smooth(0, 1, this.arrive);
-    if (this.lastY !== undefined && Math.abs(g.pos.y - this.lastY) > 60) this.diver.jump(g.pos.y - this.lastY); this.lastY = g.pos.y; this.diver.update(g, dt, L); this.strange(g, dt);
+    if (this.lastY !== undefined && (Math.abs(g.pos.y - this.lastY) > 60 || Math.hypot(g.pos.x - this.lastX, g.pos.z - this.lastZ) > 20)) this.diver.jump(g.pos.y - this.lastY, g.pos.x - this.lastX, g.pos.z - this.lastZ);
+    this.lastX = g.pos.x; this.lastY = g.pos.y; this.lastZ = g.pos.z; this.diver.update(g, dt, L); this.strange(g, dt);
     if (this.twin) { const t = this.twin; t.root.position.set(-g.pos.x, g.pos.y - 1.5, g.T > w.flipT ? -g.pos.z : g.pos.z); t.root.rotation.copy(this.diver.rig.root.rotation); t.root.rotation.z *= -1; t.root.rotation.y *= -1; for (const j in t.J) t.J[j].rotation.copy(this.diver.rig.J[j].rotation); }
     this.wm.uniforms.uStretch.value = Math.min(3.2, L.tempo * w.V * .022) * (this.wm.uniforms.uShape.value > 1.5 ? .25 : 1);
     // ---- camera: straight down at speed, level with the world when it slows ----

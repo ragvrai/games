@@ -1,5 +1,5 @@
 // IV. The Orrery. It has been keeping time without you.
-import { kit, mesh, TAU, T } from '../kit.js';
+import { kit, mesh, TAU, T, U } from '../kit.js';
 import { person, FLAP } from '../models.js';
 
 const BR = '#d9a441', BR2 = '#a86f2a', EN = '#f7efdc', IRON = '#2f4a44';
@@ -20,11 +20,18 @@ const clockman = i => { const k = person({ coat: ['', '', '#3f7f6e', BR, '', EN,
 export default {
   weather: { color: '#ffe3a0', size: .035, n: 420, alpha: .6, shape: 3, glow: .4 }, mote: { color: '#6fffd0' },
   deco: { body: `
-    vec2 g=d.xz/max(-d.y,.12); g=(g*mix(1900.,700.,clamp(uT/30.,0.,1.))+uPlayer.xz)*.0011; float r=length(g),a=atan(g.y,g.x); float dn=smoothstep(.08,.45,-d.y);
-    vec3 en=vec3(.95,.90,.78); float face=smoothstep(1.62,1.6,r); vec3 k=mix(vec3(.10,.28,.24),en,.0);
+    #ifdef PORTAL
+    float zm=4600.;
+    #else
+    float zm=mix(1900.,700.,clamp(uT/30.,0.,1.));
+    #endif
+    vec2 g=d.xz/max(-d.y,.12); g=(g*zm+uPlayer.xz)*.0011; float r=length(g),a=atan(g.y,g.x); float dn=smoothstep(.08,.45,-d.y);
+    vec3 en=vec3(.95,.90,.78); float face=smoothstep(1.62,1.6,r);
     float tk=smoothstep(.10,.06,abs(fract(a/6.28318*60.)-.5))*smoothstep(1.30,1.31,r)*smoothstep(1.45,1.44,r); float hr=smoothstep(.028,.02,abs(fract(a/6.28318*12.)-.5))*smoothstep(1.02,1.04,r)*smoothstep(1.28,1.26,r);
     float rg=smoothstep(.012,.0,abs(r-1.5))+smoothstep(.01,0.,abs(r-.95))+smoothstep(.01,0.,abs(r-.42))+smoothstep(.006,0.,abs(r-.7));
-    float h1=a+uT*.21, h2=a+uT*.0175*3.; float hd=smoothstep(.03,.022,abs(sin(h1)*r))*step(0.,cos(h1))*step(r,1.35)+smoothstep(.05,.04,abs(sin(h2)*r))*step(0.,cos(h2))*step(r,.9);
+    float h1=a+uT*.21, h2=a+uT*.0175*3.;
+    float w1=mix(.016,.007,clamp(r/1.35,0.,1.)), w2=mix(.026,.012,clamp(r/.9,0.,1.));
+    float hd=smoothstep(w1+.007,w1,abs(sin(h1)*r))*step(0.,cos(h1))*step(.02,r)*step(r,1.35)+smoothstep(w2+.009,w2,abs(sin(h2)*r))*step(0.,cos(h2))*step(.02,r)*step(r,.9)+smoothstep(.055,.042,r);
     vec3 dial=mix(skyBase(d),vec3(.10,.34,.31),.6*face); dial=mix(dial,vec3(.98,.80,.42),clamp(tk+hr+rg*.8,0.,1.)); dial=mix(dial,en,clamp(hd,0.,1.)); c=mix(c,dial,dn*.8);
     float s2=0.;for(int i=0;i<3;i++){float fi=float(i);vec2 cc=vec2(cos(uT*(.12-.03*fi)+fi*2.),sin(uT*(.12-.03*fi)+fi*2.))*(.42+fi*.28);s2+=smoothstep(.055+.02*fi,.05+.02*fi,length(g-cc));} c=mix(c,vec3(.99,.72,.36),clamp(s2,0.,1.)*dn);
     c+=vec3(1.,.72,.3)*pow(max(0.,1.-abs(d.y+.05)*2.),3.)*.35;` },
@@ -37,10 +44,12 @@ export default {
     const G = [gear(1, .72, 28, 5, .2, .12, '#fff', '#ccc'), gear(1, .55, 16, 4, .22, .16, '#fff', '#ccc'), gear(1, .82, 44, 7, .14, .08, '#fff', '#ccc')].map(k => k.build());
     G.forEach((geo, j) => w.scatter(geo, gm, w.n(95), o => { [o.x, o.z] = w.polar(44, 150); o.y = w.y(); o.s = r.r(6, 30); o.rx = r() < .6 ? Math.PI / 2 + r.r(-.1, .1) : r.r(-.3, .3); o.rz = 0; o.ry = r() < .5 ? r.r(0, TAU) : 0; o.a = [r(), r.sign() * 8 / o.s, 0, 0]; o.c = r.pick(['#e0a840', '#f3e6c6', '#d9714a', '#5fae98', '#e0a840']); }, { margin: 20 }));
     // the great wheels you fall through
-    const big = gear(35, 27, 60, 4, 4.2, 1.6).build(), N = w.short || w.mix === 3 ? 0 : w.encs.length + 1, sol = w.mat({});
+    const N = w.short || w.mix === 3 ? 0 : w.encs.length + 1, sol = w.mat({});
+    const big = N > 0 ? gear(35, 27, 60, 4, 4.2, 1.6).build() : null; let usedBig = 0;
     for (let i = 0; i < N; i++) { const y = -(w.encs[Math.min(i, N - 2)].depth + (i < N - 1 ? -.5 : .5) * (w.encs[1].depth - w.encs[0].depth)), a0 = r.r(0, TAU), om = r.sign() * r.r(.4, .9), cx = r.r(-5, 5), cz = r.r(-5, 5), th = T => a0 + om * T;
       const ob = w.plate(y, (x, z, t) => { const dx = x - cx, dz = z - cz, ro = Math.hypot(dx, dz); let d = Math.min(27 - ro, ro - 4.2); if (ro < 28) { const a = Math.atan2(dz, dx); for (let k = 0; k < 4; k++) { let q = a - th(t) - k * TAU / 4; q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q) < 1.5) d = Math.min(d, Math.abs(Math.sin(q)) * ro - 1.5); } } return d; }, 'a gear'); if (!ob) continue;
-      const q = w.add(mesh(big, sol, [cx, y, cz])); q.rotation.x = Math.PI / 2; w.tick(g => { q.rotation.z = th(g.T); q.visible = Math.abs(g.pos.y - y) < 500; }); }
+      usedBig++; const q = w.add(mesh(big, sol, [cx, y, cz])); q.rotation.x = Math.PI / 2; w.tick(g => { q.rotation.z = th(g.T); q.visible = Math.abs(g.pos.y - y) < 500; }); }
+    if (big && !usedBig) big.dispose();
     // shafts, rods, planets on their arms
     w.scatter(kit().add('cyl', [1, 1, 1, 10], { c: '#fff' }).build(), sol, w.n(70), o => { [o.x, o.z] = w.polar(40, 130); o.y = w.y(); const t = r.r(.3, 2); o.s = [t, r.r(80, 220), t]; o.c = r.pick([BR2, IRON, BR]); }, { margin: 110 });
     const pl = kit().add('sph', [1, 20, 14], { c: '#fff', p: [4.6, 0, 0] }).add('torus', [1.5, .05, 4, 30], { c: BR, p: [4.6, 0, 0], r: [1.2, 0, 0] }).add('cyl', [.05, .05, 4.6, 6], { c: BR, p: [2.3, 0, 0], r: [0, 0, Math.PI / 2] }).add('sph', [.24, 10, 8], { c: BR }).build();
@@ -59,6 +68,6 @@ export default {
     big.add(mesh(f.build(), m)); const eyes = [-1, 1].map(s => { const e = mesh(kit().add('box', [1.1, 6.4, .8], { c: '#8fffe0', g: 1, p: [0, 2.6, 0] }).add('sph', [1.2, 10, 8], { c: BR }).build(), m, [s * 12.5, 29, 5.4]); big.add(e); return e; });
     const st = [-1, 1].map(s => { const e = mesh(kit().add('poly', [[[0, 1.4], [s * 14, 3.2], [s * 24, 0], [s * 14, -1.6], [0, -1.4]], 1.4, .3], { c: '#23332f' }).build(), m, [0, 11.5, 6]); big.add(e); return e; });
     const pen = new T.Group(); pen.position.set(0, -18, 14); pen.add(mesh(kit().add('cyl', [.8, .8, 60, 8], { c: BR, p: [0, -30, 0] }).add('cyl', [10, 10, 3, 40], { c: BR, p: [0, -62, 0], r: [Math.PI / 2, 0, 0] }).add('cyl', [6, 6, 3.6, 30], { c: '#6fffd0', g: .5, p: [0, -62, 0], r: [Math.PI / 2, 0, 0] }).build(), m)); big.add(pen);
-    return { group: g, look: [0, 18, Z], update() { const t = performance.now() / 1000, tk = Math.floor(t * 2) + Math.min(1, (t * 2 % 1) * 5); halo.rotation.z = tk * .04; halo2.rotation.z = -tk * .07; halo3.rotation.z = tk * .08; eyes[0].rotation.z = -tk * .52; eyes[1].rotation.z = tk * .1; pen.rotation.z = Math.sin(t * Math.PI) * .32; st.forEach((e, i) => e.rotation.z = (i ? -1 : 1) * Math.sin(t * .9) * .08); } };
+    return { group: g, look: [0, 18, Z], update() { const t = U.uReal.value, tk = Math.floor(t * 2) + Math.min(1, (t * 2 % 1) * 5); halo.rotation.z = tk * .04; halo2.rotation.z = -tk * .07; halo3.rotation.z = tk * .08; eyes[0].rotation.z = -tk * .52; eyes[1].rotation.z = tk * .1; pen.rotation.z = Math.sin(t * Math.PI) * .32; st.forEach((e, i) => e.rotation.z = (i ? -1 : 1) * Math.sin(t * .9) * .08); } };
   },
 };

@@ -1,5 +1,5 @@
 // IX. Obverse. White, and full of you.
-import { kit, mesh, TAU, T } from '../kit.js';
+import { kit, mesh, TAU, T, U } from '../kit.js';
 import { bodyParts, rig, pose } from '../diver.js';
 
 const IRID = `c=mix(c,.55+.45*cos(6.28318*(dot(N,V)*1.1+vW.y*.01+vec3(0.,.33,.67))),(.18+.7*fr)*IK);`;
@@ -38,6 +38,6 @@ export default {
     const g = new T.Group(), Z = -112, parts = bodyParts({ suit: '#ffffff', seam: '#ff5fa8', dark: '#101522', skin: '#f2dcd4', hair: '#1c2233' }), m = w.mat({ post: iris(1.1) }), f = rig(parts, m); f.root.scale.setScalar(46); f.root.position.set(0, -14, Z); f.root.rotation.y = Math.PI; g.add(f.root);
     const rg = mesh(kit().add('torus', [74, 1.2, 10, 120], { c: '#101522' }).add('torus', [80, .4, 8, 120], { c: '#101522' }).build(), m, [0, 6, Z - 24]); g.add(rg);
     const sc = kit(); for (let i = 0; i < 40; i++) { const t = i / 40; sc.add('box', [7, 5.2, .5], { c: i % 8 < 4 ? '#ff5fa8' : '#ffffff', p: [14 + Math.sin(t * 5) * 14 + t * 26, 14 + t * 90, Z + 6 + Math.cos(t * 4) * 6], r: [0, t * 3, -.35 + Math.cos(t * 5) * .4] }); } g.add(mesh(sc.build(), m));
-    return { group: g, look: [0, 8, Z], update(q) { const t = performance.now() / 1000; pose(f.J, t, { calm: 1, spread: 1.05 + Math.sin(t * .6) * .1 }); f.J.head.rotation.set(-.05, Math.sin(t * .35) * .16, 0); f.root.rotation.z = Math.sin(t * .4) * .06; rg.rotation.z = t * .05; } };
+    return { group: g, look: [0, 8, Z], update() { const t = U.uReal.value; pose(f.J, t, { calm: 1, spread: 1.05 + Math.sin(t * .6) * .1 }); f.J.head.rotation.set(-.05, Math.sin(t * .35) * .16, 0); f.root.rotation.z = Math.sin(t * .4) * .06; rg.rotation.z = t * .05; } };
   },
 };

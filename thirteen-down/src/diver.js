@@ -57,7 +57,7 @@ export class Diver {
       for (const j of [0, 1]) { c.setXYZ(i * 2 + j, ...k); gl.setX(i * 2 + j, glow); } } c.needsUpdate = gl.needsUpdate = true;
   }
   wear(env) { for (const k in this.env) { const v = this.env[k].value, w = env[k].value; if (Array.isArray(v)) v.forEach((c, i) => c.copy(w[i])); else if (v?.copy) v.copy(w); else this.env[k].value = 0; } this.env.uFog.value = 0; this.env.uShade.value.lerp(_a.set(1, 1, 1), .38); this.env.uLight.value.lerp(_a.set(1, 1, 1), .5); this.env.uDir.value.set(.35, .8, .5); }
-  jump(dy) { for (const p of [...this.pts, ...this.prev]) p.y += dy; }
+  jump(dy, dx = 0, dz = 0) { for (const p of [...this.pts, ...this.prev]) { p.x += dx; p.y += dy; p.z += dz; } }
   update(g, dt, look) {
     this.t += dt * (.25 + .75 * Math.min(1, look.tempo)); const pos = g.pos, calm = clamp(look.p * 1.25, 0, 1);
     this.group.position.set(0, 0, 0); const { root, J } = this.rig; root.position.set(pos.x, pos.y, pos.z);
@@ -72,7 +72,7 @@ export class Diver {
     const h = Math.min(dt, .033), up = lerp(6, 46, Math.min(1, look.tempo * look.flow)), neck = J.head.getWorldPosition(_a); neck.y += .1;
     this.pts[0].copy(neck);
     for (let i = 1; i < SEG; i++) { const p = this.pts[i], q = this.prev[i], vx = (p.x - q.x) * .9, vy = (p.y - q.y) * .9, vz = (p.z - q.z) * .9; q.copy(p); const w = this.t * 9 - i * .55, f = .3 + i / SEG;
-      p.x += vx + (Math.sin(w) * 95 * f + Math.sin(U.uReal.value * 1.1 + i * .3) * 6 + 7) * h * h * 3; p.y += vy + up * h * h * 3; p.z += vz + (-up * .8 + Math.cos(w * .8) * 60 * f) * h * h * 4; }
+      p.x += vx + (Math.sin(w) * 95 * f + Math.sin(U.uReal.value * 1.1 + i * .3) * 6 + 18) * h * h * 3; p.y += vy + up * h * h * 3; p.z += vz + (-up * .8 + Math.cos(w * .8) * 60 * f) * h * h * 4; }
     for (let it = 0; it < 3; it++) for (let i = 1; i < SEG; i++) { const a = this.pts[i - 1], b = this.pts[i], d = _b.subVectors(b, a), l = d.length() || 1e-4; const s = (l - this.len) / l; if (i === 1) b.addScaledVector(d, -s); else { a.addScaledVector(d, s * .5); b.addScaledVector(d, -s * .5); } this.pts[0].copy(neck); }
     const P = this.sg.attributes.position, N = this.sg.attributes.normal;
     for (let i = 0; i < SEG; i++) { const a = this.pts[i], b = this.pts[Math.min(SEG - 1, i + 1)], c = this.pts[Math.max(0, i - 1)]; const d = _b.subVectors(b, c).normalize(), wv = _c.set(1, 0, 0).addScaledVector(d, -d.x).normalize(), tw = Math.sin(this.t * 5 - i * .4) * .8, nn = _d.crossVectors(d, wv), wd = .14 * (1 - .25 * i / SEG);

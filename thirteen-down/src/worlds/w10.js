@@ -1,5 +1,5 @@
 // X. The Paused War. Ink on red.
-import { kit, mesh, TAU, T } from '../kit.js';
+import { kit, mesh, TAU, T, U } from '../kit.js';
 import { person, FLAP } from '../models.js';
 
 const INK = '#1a0608', BONE = '#f7e3c4', RED = '#e02a1c';
@@ -15,20 +15,19 @@ export default {
   weather: { color: '#ffd9a8', size: .045, n: 520, alpha: .95, fall: -6, shape: 3, glow: .9 }, mote: { color: '#fff2d8' },
   deco: { body: `
     vec2 g=d.xz/max(-d.y,.06); float dn=smoothstep(.05,.3,-d.y); float r=length(g-vec2(0.,-.35)); float grow=mix(.42,1.25,clamp(uT/30.,0.,1.)); c=mix(c,vec3(.97,.42,.24),smoothstep(3.6,.4,r)*dn*.8); c=mix(c,vec3(1.,.93,.80),smoothstep(grow+.012,grow,r)*dn); c=mix(c,vec3(1.,.72,.48),smoothstep(.02,.0,abs(r-grow-.09))*dn*.8);
-    float a=atan(d.x,-d.z); float hill=-.16-.05*vn(vec2(a*3.,1.))-.03*vn(vec2(a*11.,4.)); 
     vec2 q=g*3.+vec2(uT*.05,0.); float cl=smoothstep(.56,.62,fbm(q*vec2(.4,2.4)+3.)); c=mix(c,vec3(.66,.08,.07),cl*.5*dn*smoothstep(grow*.7,grow*1.6,r)*smoothstep(4.,1.,r));` },
   folk: () => [{ kind: 'pluck', tempo: .25, hw: .12 }, { tempo: .25, vr: .75, sway: 5 }, { kind: 'pluck', tempo: .22 }, { tempo: .16, vr: .75, sway: 2 }, { kind: 'pluck', tempo: .16 }, { tempo: .11, vr: .75, sway: 6 }, { kind: 'pluck', tempo: .11, n: 5 }, { tempo: .035, vr: .72, xp: 80 }],
   dress(e, w, m) {
     if (e.kind === 'pluck') { const g = new T.Group(), s = mesh(soldier(e.idx).build(), m); s.scale.setScalar(1.5); g.add(s); const ag = arrow(), am = w._am ||= w.mat({}), trail = kit().add('box', [.07, .07, 9], { c: RED, g: .7, p: [0, 0, -6] }).build(), fl = kit(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; fl.add('sph', [.4, 8, 6], { c: BONE, g: .3, p: [Math.cos(a) * .5, Math.sin(a) * .5, 0], s: [1, 1, .4] }); } fl.add('sph', [.3, 8, 6], { c: '#ffb52e', g: .7 }); const fg = fl.build();
       e.items.forEach(b => { const o = mesh(ag, am); o.scale.setScalar(1.5); o.add(mesh(trail, am)); const f = mesh(fg, am); f.scale.setScalar(1.6); g.add(o, f); b.o = o; b.f = f; });
-      e.show = q => { s.position.set(e.at.x, e.at.y, e.at.z); s.rotation.set(.25, e.phase + q.T * .2, .15); for (const b of e.items) { const far = b.land - q.T > 1.7; b.o.visible = !b.got && !far; b.f.visible = b.got === 1; if (!b.got) { b.o.position.set(b.x, b.y, b.z); b.o.lookAt(e.at.x, e.at.y, e.at.z); } else if (b.got === 1) { b.f.position.set(b.x, b.y, b.z); b.f.rotation.z = q.T * 3; b.y += .04; } } }; return g; }
+      e.show = (q, dt) => { s.position.set(e.at.x, e.at.y, e.at.z); s.rotation.set(.25, e.phase + q.T * .2, .15); for (const b of e.items) { const far = b.land - q.T > 1.7; b.o.visible = !b.got && !far; b.f.visible = b.got === 1; if (!b.got) { b.o.position.set(b.x, b.y, b.z); b.o.lookAt(e.at.x, e.at.y, e.at.z); } else if (b.got === 1) { b.f.position.set(b.x, b.y, b.z); b.f.rotation.z = q.T * 3; b.y += dt * 2.4; } } }; return g; }
     const o = mesh((e.idx === 3 ? horse() : e.idx === 7 ? soldier(7) : crow()).build(), m); if (e.idx !== 3 && e.idx !== 7) { m.vertexShader = m.vertexShader.replace('vec4 w=M*', FLAP(9, .7, .2) + '\n  vec4 w=M*'); } o.scale.setScalar([0, 2.6, 0, 1.6, 0, 2.6, 0, 1.8][e.idx]); e.show = q => { o.position.set(e.at.x, e.at.y + (e.state === 1 ? e.joy * 7 : 0) - (e.idx === 3 ? 3 : 0), e.at.z); o.rotation.set(.3, e.phase + q.T * .4, .1); }; return o;
   },
   build(w) {
     const r = w.rng, m = w.mat({});
     // volleys: thousands of arrows, each still on its way
     const am = w.mat({ local: '', world: `{float L=170.;float t=mod(uT*46.*(.8+.4*A.x)+A.y*L,L)-L*.5;vec3 dir=normalize(mat3(M)*vec3(0.,0.,1.));w.xyz+=dir*t;}` });
-    w.scatter(arrow(), am, w.n(1500), (o, i) => { if (i % 50 === 0) { const a = r.r(0, TAU); w._v = [w.y(), a, r.r(26, 90), r.r(.15, .6)]; } const v = w._v; const [x, z] = w.polar(0, 34); o.x = Math.cos(v[1]) * v[2] + x; o.z = Math.sin(v[1]) * v[2] + z; o.y = v[0] + r.r(-14, 14); if (Math.hypot(o.x, o.z) < 34) { const q = 40 / Math.max(1, Math.hypot(o.x, o.z)); o.x *= q; o.z *= q; } o.ry = v[1] + Math.PI / 2 * (1); o.rx = v[3]; o.ry = -v[1]; o.s = 1.9; o.a = [r(), (i % 50) / 700 + v[0] * .01 % 1, 0, 0]; }, { margin: 100 });
+    w.scatter(arrow(), am, w.n(1500), (o, i) => { if (i % 50 === 0) { const a = r.r(0, TAU); w._v = [w.y(), a, r.r(26, 90), r.r(.15, .6)]; } const v = w._v; const [x, z] = w.polar(0, 34); o.x = Math.cos(v[1]) * v[2] + x; o.z = Math.sin(v[1]) * v[2] + z; o.y = v[0] + r.r(-14, 14); if (Math.hypot(o.x, o.z) < 34) { const q = 40 / Math.max(1, Math.hypot(o.x, o.z)); o.x *= q; o.z *= q; } o.rx = v[3]; o.ry = -v[1]; o.s = 1.9; o.a = [r(), (i % 50) / 700 + v[0] * .01 % 1, 0, 0]; }, { margin: 100 });
     // banners
     const bn = kit().add('cyl', [.05, .05, 9, 5], { c: INK }).add('plane', [3.2, 4.6, 10, 6], { c: '#fff', p: [1.65, 1.9, 0] }).add('disc', [.7, 24], { c: INK, p: [1.65, 2.1, .06] });
     w.scatter(bn.build(), w.mat({ local: `if(position.x>.08){p.z+=sin(position.x*1.8-uT*5.+A.x*9.)*.35*position.x*.5;}` }), w.n(190), o => { [o.x, o.z] = w.polar(33, 110); o.y = w.y(); o.s = r.r(1, 3.4); o.ry = r.r(0, TAU); o.rx = r.r(-.5, .5); o.rz = r.r(-.6, .6); o.c = r.pick([RED, BONE, '#8f1212', RED]); o.a = [r(), 0, 0, 0]; }, { margin: 24 });
@@ -51,6 +50,6 @@ export default {
     k.add('disc', [15, 40], { c: RED, g: .3, p: [0, -46, 25.2], r: [-.3, 0, 0] }); for (let i = 0; i < 11; i++) k.add('cyl', [.5, .5, 120, 5], { c: INK, p: [(i - 5) * 9, 40, -26], r: [0, 0, -(i - 5) * .09] }).add('cone', [2.4, 11, 4], { c: BONE, p: [(i - 5) * 9 + Math.sin((i - 5) * .09) * 64, 40 + Math.cos((i - 5) * .09) * 64, -26], r: [0, 0, -(i - 5) * .09] }); b.add(mesh(k.build(), m));
     const head = s => { const h = kit(), c = s < 0 ? RED : BONE, d = s < 0 ? BONE : RED; h.add('sph', [14, 26, 18], { c, c2: c, s: [.86, 1.15, 1] }).add('box', [22, 3, 27], { c: INK, p: [0, 2.6, 1] }).add('box', [3, 14, 6], { c: INK, p: [0, -5, 12.6] }); for (const q of [-1, 1]) h.add('box', [6, 1.9, 1], { c: '#fff2c0', g: 1, p: [q * 5.2, 2.6, 14.3] }).add('tube', [[[q * 9, 10, 0], [q * 20, 15, 0], [q * 24, 28, 0], [q * 19, 37, 0]], 2.1, 18, 7], { c: d }).add('poly', [[[0, 0], [q * 7, 1], [q * 8, -15], [q * 2, -19]], 1], { c, p: [q * 3.4, -4, 12.4] }); for (let i = 0; i < 10; i++) h.add('cone', [2.2, 13, 5], { c: d, p: [0, 16 - i * i * .18, 6 - i * 3], r: [-.2 - i * .17, 0, 0] }); return h; };
     const H = [-1, 1].map(s => { const o = mesh(head(s).build(), m); o.position.set(s * 15, 32, 4); o.rotation.set(0, s * .62, s * -.1); b.add(o); return o; });
-    return { group: g, look: [0, 16, Z], update() { const t = performance.now() / 1000; H.forEach((o, i) => { const s = i ? 1 : -1; o.rotation.y = s * (.62 + Math.sin(t * .5) * .1 + (Math.sin(t * .31 + i * 3) > .8 ? -.75 : 0) * 0); o.rotation.z = -s * (.1 + Math.sin(t * 1.3 + i * 2) * .05); }); } };
+    return { group: g, look: [0, 16, Z], update() { const t = U.uReal.value; H.forEach((o, i) => { const s = i ? 1 : -1; o.rotation.y = s * (.62 + Math.sin(t * .5) * .1); o.rotation.z = -s * (.1 + Math.sin(t * 1.3 + i * 2) * .05); }); } };
   },
 };

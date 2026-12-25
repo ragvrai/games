@@ -1,5 +1,5 @@
 // III. The Drowned Choir. A cathedral, a whale, and everything between.
-import { kit, mesh, TAU, T, puffMat, puffGeo, scatter } from '../kit.js';
+import { kit, mesh, TAU, T, U, puffMat, puffGeo, scatter } from '../kit.js';
 
 const jelly = (c, c2) => { const k = kit(); k.add('lathe', [[[0, 1], [.45, .9], [.82, .55], [1, .05], [.92, -.12], [.8, .02], [0, .2]], 18], { c, g: .45 }).add('sph', [.42, 10, 8], { c: c2, g: .9, p: [0, .35, 0] });
   for (let i = 0; i < 9; i++) { const a = i * TAU / 9; k.add('cyl', [.03, .012, 3.4, 4], { c: c2, g: .5, p: [Math.cos(a) * .75, -1.7, Math.sin(a) * .75] }); } for (let i = 0; i < 4; i++) { const a = i * TAU / 4; k.add('plane', [.34, 2.6, 1, 6], { c, g: .3, p: [Math.cos(a) * .22, -1.2, Math.sin(a) * .22], r: [0, a, 0] }); } return k.build(); };
@@ -55,6 +55,6 @@ export default {
     const fluke = mesh(kit().add('poly', [[[0, 0], [10, 6], [26, 3], [19, 12], [8, 16], [0, 11], [-8, 16], [-19, 12], [-26, 3], [-10, 6]], 1.6, .5], { c: dark, r: [-Math.PI / 2, 0, 0] }).build(), w.mat({}), [0, 0, -58]); b.add(fluke);
     const fins = [-1, 1].map(s => { const f = mesh(kit().add('poly', [[[0, 0], [s * 14, -3], [s * 34, -16], [s * 38, -24], [s * 24, -20], [s * 6, -12]], 1.4, .5], { c: dark, r: [-Math.PI / 2 + .2, 0, 0] }).build(), w.mat({}), [s * 19, -12, 26]); b.add(f); return f; });
     b.position.set(0, -4, -118); b.rotation.set(.12, -.95, .1);
-    return { group: g, look: [0, 8, -118], update() { const t = performance.now() / 1000; b.position.x = Math.sin(t * .16) * 14; b.position.y = -4 + Math.sin(t * .5) * 3; b.rotation.z = .1 + Math.sin(t * .4) * .05; fluke.rotation.x = Math.sin(t * .8 + 1.8) * .35; fluke.position.y = Math.sin(t * .8 + 1.7) * 8; fins.forEach((f, i) => f.rotation.z = (i ? -1 : 1) * Math.sin(t * .8) * .22); } };
+    return { group: g, look: [0, 8, -118], update() { const t = U.uReal.value; b.position.x = Math.sin(t * .16) * 14; b.position.y = -4 + Math.sin(t * .5) * 3; b.rotation.z = .1 + Math.sin(t * .4) * .05; fluke.rotation.x = Math.sin(t * .8 + 1.8) * .35; fluke.position.y = Math.sin(t * .8 + 1.7) * 8; fins.forEach((f, i) => f.rotation.z = (i ? -1 : 1) * Math.sin(t * .8) * .22); } };
   },
 };

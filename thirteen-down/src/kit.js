@@ -55,7 +55,8 @@ void main(){
   #ifdef PHASE
   float fast=clamp(uPh,0.,1.);                         // they move too quickly for you: smear
   float jit=h11(floor(uReal*24.)+floor(position.y*3.));
-  w.xyz+=(vec3(h11(jit*91.),h11(jit*37.),h11(jit*53.))-.5)*vec3(2.6,5.,2.6)*fast*(1.-uSolid);
+  float farK=smoothstep(6.,22.,length(cameraPosition-w.xyz));
+  w.xyz+=(vec3(h11(jit*91.),h11(jit*37.),h11(jit*53.))-.5)*vec3(.95,1.85,.95)*fast*(1.-uSolid)*farK;
   #endif
   vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;
 }`;
@@ -78,7 +79,8 @@ void main(){
   //COLOR
   #ifdef PHASE
   float fast=clamp(uPh,0.,1.)*(1.-uSolid), slow=clamp(-uPh,0.,1.)*(1.-uSolid);
-  if(fast>.02&&h21(floor(gl_FragCoord.xy*.5)+floor(uReal*30.))<fast*.72)discard;
+  float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(uReal*30.)*vec2(5.588238,1.23456),vec2(.06711056,.00583715))));
+  if(fast>.02&&ign<fast*.52)discard;
   float grey=dot(col,vec3(.3,.55,.15));
   col=mix(col,vec3(grey)*.75+uShade*.25,slow*.92); glow*=1.-.95*slow; glow+=uSolid*.12;
   #endif
@@ -128,7 +130,7 @@ export function domeMat(env, deco, portal) {
     vertexShader: portal
       ? `varying vec3 vW;varying vec2 vQ;uniform float uR;void main(){vQ=position.xy;vec4 w=modelMatrix*vec4(position*uR,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`
       : `varying vec3 vW;void main(){vW=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*400.,1.);gl_Position=p.xyww;}`,
-    fragmentShader: `uniform float uT,uReal,uTempo,uDial,uBeat,uOpen;uniform vec3 uPlayer,uLight,uShade,uRim,uAccent,uDir;varying vec3 vW;${portal ? 'varying vec2 vQ;' : ''}
+    fragmentShader: `${portal ? '#define PORTAL 1\n' : ''}uniform float uT,uReal,uTempo,uDial,uBeat,uOpen;uniform vec3 uPlayer,uLight,uShade,uRim,uAccent,uDir;varying vec3 vW;${portal ? 'varying vec2 vQ;' : ''}
 ${NOISE}${SKY}
 // a ground plane h metres under the camera
 vec2 plane(vec3 d,float h){return d.xz/max(-d.y,.06)*h+uPlayer.xz;}

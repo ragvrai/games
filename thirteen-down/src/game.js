@@ -12,7 +12,23 @@ export const LIVES = 3;
 export const STREAK = 4, VERTIGO = 7, DEBT = 13, HOUR_FROM = 2;
 
 // Somewhere you already were, at a time you already had.
-class Echo { constructor(t0, xz) { this.t0 = t0; this.xz = xz; this.t1 = t0 + (xz.length / 2 - 1) / 60; this.p = { x: 0, z: 0 }; } at(T) { if (T < this.t0 || T > this.t1) return null; const i = Math.min(this.xz.length / 2 - 1, Math.floor((T - this.t0) * 60)) * 2; this.p.x = this.xz[i]; this.p.z = this.xz[i + 1]; return this.p; } }
+class Echo {
+  constructor(t0, xz) { this.t0 = t0; this.xz = xz; this.t1 = t0 + (xz.length / 2 - 1) / 60; this.p = { x: 0, z: 0 }; }
+  at(T) {
+    if (T < this.t0 || T > this.t1) return null;
+    const n = this.xz.length / 2; let idx = Math.min(n - 1, Math.floor((T - this.t0) * 60));
+    if (Number.isNaN(this.xz[idx * 2])) {
+      let found = -1;
+      for (let d = 1; d <= 12 && found < 0; d++) {
+        if (idx - d >= 0 && !Number.isNaN(this.xz[(idx - d) * 2])) found = idx - d;
+        else if (idx + d < n && !Number.isNaN(this.xz[(idx + d) * 2])) found = idx + d;
+      }
+      if (found < 0) return null;
+      idx = found;
+    }
+    this.p.x = this.xz[idx * 2]; this.p.z = this.xz[idx * 2 + 1]; return this.p;
+  }
+}
 
 export class Game {
   constructor({ save, build, resume, emit }) {
@@ -42,18 +58,24 @@ export class Game {
     this.i = i; this.w = this.build(i, { short: this.short, first: this.kind === 'first', met: this.save.met, mix, next, oaths: this.save.oaths, pace: this.endless ? 1 + .05 * (this.depth - 1) : 1 }); if (this.mods.wide) for (const e of this.w.encs) if (e.hw < 1) e.hw *= this.mods.wide;
     this.echoes = []; this.trace = []; this.past = this.short || this.endless ? null : this.save.paths?.[i] || null; this.pastT = 0; this.pastMet = false; this.hunt = null; this.lastSlot = 0; this.T = 0; this.flow = 1; this.rewind = 0; this.stun = 0; this.safe = 0; this.swapT = 0; this.focus = null;
     this.audience = false; this.askedT = false; this.favour = 0; this.ground = false; this.rewound = 0;
-    this.clock.shake = this.w.shake || 0; this.pos.y = 0; this.history.fill(NaN); this.maxT = 0;
+    this.clock.shake = this.w.shake || 0; this.clock.eager = 1; this.pos.y = 0; this.history.fill(NaN); this.maxT = 0;
     if (!this.short && !this.endless && i > this.save.reached) this.save.reached = i;
     this.emit('enter', i);
   }
   // ---- rifts: the world you were in waits, exactly as it was ----
   // ---- fealty runs both ways: once in each world, whoever you serve will come if you call ----
-  canCall(i) { return this.mode === 'fall' && !this.audience && !this.calling && !this.stash && this.rewind <= 0 && this.kind !== 'first' && this.save.oaths.includes(i) && !this.called.has(i); }
+  canCall(i) {
+    if (!(this.mode === 'fall' && !this.audience && !this.calling && !this.stash && this.rewind <= 0 && this.kind !== 'first' && this.save.oaths.includes(i) && !this.called.has(i))) return false;
+    if (i === 4 && !this.w.encs.some(e => e.state === 0)) return false;
+    if (i === 6 && this.T < .25) return false;
+    if (i === 11 && !this.w.encs.some(e => e.state === -1)) return false;
+    return true;
+  }
   call(i) { if (!this.canCall(i)) return false; this.called.add(i); this.calling = { i, t: 0 }; this.stats.calls++; this.emit('call', i); return true; }
   answerCall(i) {
     const c = this.clock, f = this.focus, w = this.w; this.debt += 1.2;            // it goes on the Hour's account
     if (i === 0) this.lure = 10; else if (i === 1) this.immune = true; else if (i === 2) { c.breath = c.cap; c.winded = false; this.free = 15; } else if (i === 3) this.hold = 6;
-    else if (i === 4) { if (f) f.done(this); } else if (i === 5) { let n = 0; for (const m of w.motes) if (!m.got && m.y < this.pos.y && m.y > this.pos.y - 420) { m.got = 1; w.took(m); n++; } this.stats.motes += n; c.breathe(n); this.gain(n * 2); }
+    else if (i === 4) { const t = f || w.encs.find(e => e.state === 0 && e.at.y <= this.pos.y + 30) || w.encs.find(e => e.state === 0); if (t) t.done(this); } else if (i === 5) { let n = 0; for (const m of w.motes) if (!m.got && m.y < this.pos.y && m.y > this.pos.y - 420) { m.got = 1; w.took(m); n++; } this.stats.motes += n; c.breathe(n); this.gain(n * 2); }
     else if (i === 6) { this.rewind = Math.min(this.T - .05, 7); if (this.rewind > .1) this.leaveEcho(); } else if (i === 7) { this.hunt = null; this.debt = this.endless ? -8 : -45; this.vertigo = VERTIGO; this.emit('vertigo'); }
     else if (i === 8) { const me = this.pos, q = { x: 0, z: 0 }; this.echoes.push({ mirror: true, left: 14, at: () => { q.x = -me.x; q.z = -me.z; return q; } }); if (this.echoes.length > 3) this.echoes.shift(); }
     else if (i === 9) this.shield = 3; else if (i === 10) { let to; do to = Math.floor(Math.random() * 12); while (to === this.i); this.enterRift(to); } else if (i === 11) { for (const e of w.encs) if (e.state === -1) { e.state = 1; e.progress = 1; e.joy = 0; this.met(e, true); } }
@@ -65,7 +87,7 @@ export class Game {
     this.i = f.to; this.w = this.build(f.to, { short: true, first: true, wild: true, hold: true, back: S.i }); this.T = 0; this.pos.y = 0; this.flow = 1; this.echoes = []; this.past = null; this.trace = []; this.hunt = null; this.focus = null; this.lastSlot = 0; this.clock.shake = 0; this.favour = 0;
     this.stats.rifts++; this.gain(30); this.clock.breathe(40); this.emit('rift', this.i);
   }
-  leaveRift() { const S = this.stash; this.stash = null; Object.assign(this, S); this.pos.y = -this.T * this.w.V; this.safe = 1.2; this.clock.shake = this.w.shake || 0; this.resume?.(this.w); this.emit('back', this.i); }
+  leaveRift() { const S = this.stash; this.stash = null; Object.assign(this, S); this.pos.y = -this.T * this.w.V; this.safe = 1.2; this.clock.shake = this.w.shake || 0; this.resume?.(this.w, this.endless ? this.nextI : this.i + 1); this.emit('back', this.i); }
   // The path you took is kept, so that next time you can fall beside yourself.
   keepPath() { if (this.w && this.trace?.length > 60 && !this.short && !this.stash && !this.endless) (this.save.paths ||= {})[this.i] = Array.from({ length: this.trace.length }, (_, k) => this.trace[k] || [0, 0]).flat(); }
   pastAt(T, out = _p) { const a = this.past; if (!a) return null; const f = T * 6, i = Math.floor(f); if (i * 2 + 3 >= a.length) return null; const k = f - i; out.x = (a[i * 2] * (1 - k) + a[i * 2 + 2] * k) / 10; out.z = (a[i * 2 + 1] * (1 - k) + a[i * 2 + 3] * k) / 10; return out; }
@@ -126,7 +148,7 @@ export class Game {
     const y0 = this.pos.y; this.T = clamp(this.T + dT, 0, w.dur); this.pos.y = -this.T * w.V; this.stats.world += Math.max(0, dT);
     // ---- steering ----
     const slot = Math.min(1919, Math.floor(this.T * 60)) * 2;
-    if (this.rewind > 0) { if (!Number.isNaN(this.history[slot])) { this.pos.x += (this.history[slot] - this.pos.x) * .5; this.pos.z += (this.history[slot + 1] - this.pos.z) * .5; } }
+    if (this.rewind > 0) { if (!Number.isNaN(this.history[slot])) { const rk = 1 - Math.exp(-dt * 42); this.pos.x += (this.history[slot] - this.pos.x) * rk; this.pos.z += (this.history[slot + 1] - this.pos.z) * rk; } }
     else {
       const agility = .55 + .45 * clamp(c.tempo, 0, 1), top = 28 * (this.mods.steer || 1) * agility; let ax = input.x || 0, az = input.z || 0;
       if (input.to) { ax = clamp((input.to.x - this.pos.x) * .2, -1, 1); az = clamp((input.to.z - this.pos.z) * .2, -1, 1); }
@@ -165,6 +187,7 @@ export class Game {
     if (w.turn && !this.turned && !this.stash && this.T > w.turn.T0) { this.turned = true; this.emit('turn', w.turn.a); }
     if (this.i === WORLDS - 1 && !this.stash) {
       if (!this.ground && this.left < w.dur * .2) { this.ground = true; c.eager = 1.6; this.emit('ground'); }
+      else if (this.ground && this.left >= w.dur * .2) { this.ground = false; c.eager = 1; }
       if (this.left * w.V < STEP && c.now <= .0005 && this.rewind <= 0) { this.end('landed'); return; }
     }
     if (this.T >= w.dur - 1e-6) { if (this.stash) this.leaveRift(); else if (this.endless) { this.stats.worlds++; this.enter(this.nextI); } else if (this.i < WORLDS - 1) this.enter(this.i + 1); else this.end('impact'); }

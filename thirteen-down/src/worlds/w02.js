@@ -1,5 +1,5 @@
 // II. Overcity. Towers with no ground floor.
-import { kit, mesh, TAU, T, hex, puffMat, puffGeo } from '../kit.js';
+import { kit, mesh, TAU, T, U, hex, puffMat, puffGeo } from '../kit.js';
 import { person, hand, pivot } from '../models.js';
 
 const WIN = { decl: `varying vec3 vS;`, local: `
@@ -13,7 +13,7 @@ vS=vec3(1.);
   if(side){ float u=an.x>an.z?q.z:q.x; float cw=2.6+floor(vA.x*3.)*.5, ch=3.6; vec2 g=vec2(u/cw,vW.y/ch); vec2 id=floor(g),f=fract(g);
     float w=step(.2,f.x)*step(f.x,.8)*step(.24,f.y)*step(f.y,.78); float h=h21(id+vA.y*77.);
     float on=step(.62,h); vec3 lc=mix(vec3(1.,.86,.56),vec3(.55,.95,.88),step(.9,h)); lc=mix(lc,vec3(1.,.42,.36),step(.972,h));
-    float blind=step(f.y,.24+.54*h21(id+9.)); float fw=clamp(1.-dist*.0035,0.,1.); 
+    float blind=step(f.y,.24+.54*h21(id+9.));
     col=mix(col*(.85+.15*step(.08,f.y)),mix(vec3(.03,.10,.13),lc,on*mix(1.,.45,blind*.7)),w); glow=max(glow,w*on*(.35+.4*h)*mix(1.,.4,blind)); }
   else col*=.6;` };
 
@@ -35,7 +35,7 @@ export default {
     else { person({ coat: C, at: [e.idx === 5 ? -1.6 : -.4, -3.8, -1], s: e.idx === 2 ? 2 : 3, arms: 1 + e.idx * .2, hair: ['#2a1c1a', '#d9c7a0', '#a3452a'][e.idx % 3] }, k); if (e.idx === 5) person({ coat: '#3e5f8f', at: [2, -3.8, -1], s: 3 }, k);
       if (e.idx === 0) k.add('ico', [1.1, 0], { c: '#4fae6a', p: [2.4, -2.2, -1.4] }).add('cyl', [.7, .5, 1, 8], { c: '#c9603a', p: [2.4, -3.4, -1.4] });
       if (e.idx === 4) k.add('cone', [.7, 2.6, 10, true], { c: '#ffd24a', g: .3, p: [1.6, .6, -1.8], r: [1.3, 0, 1.1] }); }
-    const o = mesh(k.build(), m); e.show = () => { o.position.set(Math.cos(e.a) * 34.5, e.at.y + 2, Math.sin(e.a) * 34.5); o.rotation.y = Math.PI / 2 - e.a + 0; o.rotation.y = Math.atan2(-Math.cos(e.a), -Math.sin(e.a)) + Math.PI; }; return o;
+    const o = mesh(k.build(), m); e.show = () => { o.position.set(Math.cos(e.a) * 34.5, e.at.y + 2, Math.sin(e.a) * 34.5); o.rotation.y = Math.atan2(-Math.cos(e.a), -Math.sin(e.a)) + Math.PI; }; return o;
   },
   build(w) {
     const r = w.rng, m = w.mat(WIN), box = kit().add('box', [1, 1, 1], { c: '#fff' }).build(), cols = ['#12414b', '#0e3540', '#1b4b52', '#16323f', '#23424f'];
@@ -48,7 +48,7 @@ export default {
     const bg = kit().add('box', [1, .7, 1], { c: '#1d5560' }).add('box', [1, .28, .07], { c: '#ff8a6a', g: .7, p: [0, .1, .53] }).add('box', [1, .28, .07], { c: '#ff8a6a', g: .7, p: [0, .1, -.53] }).build();
     const N = w.n(17); w.scatter(bg, w.mat({}), N, (o, i) => { const y = -w.len * (i + .7) / (N + .5); const a = r.r(0, Math.PI), off = r.r(-20, 20); const x = -Math.sin(a) * off, z = -Math.cos(a) * off; if (!w.bar(x, y, z, 60, 2.6, a, 'a bridge')) return false; o.x = x; o.y = y - .5; o.z = z; o.ry = a; o.s = [130, 2, 5]; }, { margin: 80 });
     const tg = kit().add('box', [7, 3, 3], { c: '#ff5a4a' }).add('box', [7.05, 1.1, 3.06], { c: '#ffe2a0', g: .8, p: [0, .4, 0] }).add('box', [7.2, .3, 3.3], { c: '#0f2f38', p: [0, 1.6, 0] }); for (let i = 0; i < 6; i++) tg.add('box', [.2, 1.2, 3.12], { c: '#ff5a4a', p: [-3 + i * 1.2, .4, 0] });
-    const tgeo = tg.build(), tm = w.mat({}); for (let i = 0; i < w.n(9); i++) { const y = -w.len * (i + .55) / (w.n(9) + .3) - 12, a = r.r(0, Math.PI), off = r.r(-15, 15), ph = r.r(0, 9); const at = s => [Math.cos(a) * s - Math.sin(a) * off, -Math.sin(a) * s - Math.cos(a) * off], path = T => { const [x, z] = at(((T * 11 + ph * 12) % 130) - 65); return { x, z }; }; const o = w.bar(0, y, 0, 3.6, 1.7, a, 'a tram', path); if (!o) continue; const q = w.add(mesh(tgeo, tm)); const cb = w.add(mesh(kit().add('box', [140, .12, .12], { c: '#9fd8cf' }).build(), tm)); const [cx, cz] = at(0); cb.position.set(cx, y + 2, cz); cb.rotation.y = a; q.rotation.y = a; w.tick(g => { Object.assign(o, path(g.T)); q.position.set(o.x, y, o.z); }); }
+    const tgeo = tg.build(), cbGeo = kit().add('box', [140, .12, .12], { c: '#9fd8cf' }).build(), tm = w.mat({}); let trams = 0; for (let i = 0; i < w.n(9); i++) { const y = -w.len * (i + .55) / (w.n(9) + .3) - 12, a = r.r(0, Math.PI), off = r.r(-15, 15), ph = r.r(0, 9); const at = s => [Math.cos(a) * s - Math.sin(a) * off, -Math.sin(a) * s - Math.cos(a) * off], path = T => { const [x, z] = at(((T * 11 + ph * 12) % 130) - 65); return { x, z }; }; const o = w.bar(0, y, 0, 3.6, 1.7, a, 'a tram', path); if (!o) continue; trams++; const q = w.add(mesh(tgeo, tm)); const cb = w.add(mesh(cbGeo, tm)); const [cx, cz] = at(0); cb.position.set(cx, y + 2, cz); cb.rotation.y = a; q.rotation.y = a; w.tick(g => { const vis = Math.abs(g.pos.y - y) < 480; q.visible = cb.visible = vis; Object.assign(o, path(g.T)); if (vis) q.position.set(o.x, y, o.z); }); } if (!trams) { tgeo.dispose(); cbGeo.dispose(); }
     // washing lines
     w.scatter(kit().add('plane', [1, 1.3], { c: '#fff' }).build(), w.mat({ local: `p.z+=sin(uT*4.+p.y*2.+A.x*9.)*.3*(.65-p.y);` }), w.n(110), o => { const a = r.r(0, TAU), rr = r.r(33, 44); o.x = Math.cos(a) * rr; o.z = Math.sin(a) * rr; o.y = w.y(); o.s = r.r(1.4, 2.6); o.ry = r.r(0, TAU); o.c = r.pick(['#f6efe0', '#ff8a7a', '#8fe0d0', '#ffd890']); o.a = [r(), 0, 0, 0]; });
   },
@@ -67,6 +67,6 @@ export default {
     g.add(mesh(f.build(), p)); const eyes = [-1, 1].map(s => { const e = mesh(kit().add('box', [17, 11, 1], { c: '#ffe7a8', g: 1 }).add('box', [4.6, 11, 1.6], { c: '#0a2530' }).add('box', [17, 1, 1.4], { c: '#0a2530' }).build(), p, [s * 16, 25, Z]); g.add(e); return e; });
     const h = [-1, 1].map(s => { const q = mesh(hand('#3f97a0', .5, undefined, -s).build(), p, [s * 62, 4, at[2] + 40]); q.scale.setScalar(12); q.rotation.set(-.4, s * -.5, s * -.25); g.add(q); return q; });
     const key = mesh(kit().add('torus', [3, .7, 8, 20], { c: '#ffd27a', g: .4 }).add('box', [1, 11, 1], { c: '#ffd27a', g: .4, p: [0, -8, 0] }).add('box', [3, 1, 1], { c: '#ffd27a', g: .4, p: [1.6, -12, 0] }).add('box', [2.2, 1, 1], { c: '#ffd27a', g: .4, p: [1.4, -10, 0] }).build(), p, [62, 30, at[2] + 50]); g.add(key);
-    return { group: g, look: [0, 16, at[2]], update() { const t = performance.now() / 1000; const bl = Math.sin(t * .7) > .985 ? .1 : 1; eyes.forEach((e, i) => { e.scale.y = bl;  }); key.rotation.z = Math.sin(t * 1.1) * .3; h.forEach((q, i) => q.position.y = Math.sin(t * .5 + i) * 3); } };
+    return { group: g, look: [0, 16, at[2]], update() { const t = U.uReal.value; const bl = Math.sin(t * .7) > .985 ? .1 : 1; eyes.forEach(e => { e.scale.y = bl; }); key.rotation.z = Math.sin(t * 1.1) * .3; h.forEach((q, i) => q.position.y = Math.sin(t * .5 + i) * 3); } };
   },
 };

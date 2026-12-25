@@ -41,9 +41,9 @@ export class Clock {
     this.age += dt;
     const slow = (this.mods.dial || 1) * (this.eager || 1), floor = this.floor;
     let goal = 0, rate = 1.15;
-    if (want !== null) { goal = clamp(want, this.canHaste ? HASTE : 0, floor); rate = 2.6; if (this.steady && aim !== null && Math.abs(aim) > 0.03 && aim <= floor + 0.001 && Math.abs(goal - aim) < 0.13 && Math.abs(goal) > 0.03) goal = aim; }      // a finger is thicker than a needle
-    else if (hold > 0) { goal = floor * hold; rate = 0.62; if (this.steady && !deep && aim !== null && aim > 0.03 && aim <= floor + 0.001) { goal = aim; rate = 0.8; } }
-    else if (haste && this.canHaste) { goal = HASTE; rate = 0.6; }
+    if (want !== null) { goal = clamp(want, this.canHaste ? HASTE : 0, floor); rate = 2.6; if (this.steady && aim !== null && Math.abs(aim) > 0.005 && aim <= floor + 0.001 && Math.abs(goal - aim) < 0.13 && Math.abs(goal) > 0.005) goal = aim; }      // a finger is thicker than a needle
+    else if (hold > 0) { goal = floor * hold; rate = 0.62; if (this.steady && !deep && aim !== null && aim > 0.005 && aim <= floor + 0.001) { goal = aim; rate = 0.8; } }
+    else if (haste && this.canHaste) { goal = HASTE; rate = 0.6; if (this.steady && !deep && aim !== null && aim < -0.005 && aim >= HASTE - 0.001) { goal = aim; rate = 0.8; } }
     if (this.winded && goal > 0) goal = 0;
     const near = band && Math.abs(this.p - band.p) < band.hw * 0.7;
     if (near && want === null && !(this.steady && !deep)) {

@@ -1,5 +1,5 @@
 // I. The Kitefields. Morning, paper, string.
-import { kit, mesh, TAU, T, puffMat, puffGeo } from '../kit.js';
+import { kit, mesh, TAU, T, U, puffMat, puffGeo } from '../kit.js';
 import { crane, hand, mask, FLAP, pivot, pick4 } from '../models.js';
 
 const kiteGeo = () => { const k = kit(), t = (a, c) => k.add('tris', [a], { c });
@@ -49,6 +49,6 @@ export default {
     const crown = kit(); for (let i = 0; i < 17; i++) { const a = (i / 16 - .5) * 2.6; crown.add('box', [.35, 34 + 10 * Math.cos(a), .35], { c: i % 3 ? '#fff6e8' : '#e8402a', p: [Math.sin(a) * 30, 62 + Math.cos(a) * 18, 0], r: [0, 0, -a] }); } g.add(mesh(crown.build(), m));
     const hs = [-1, 1].map(s => { const h = mesh(hand('#fffaf2', .3, undefined, -s).build(), m); h.scale.setScalar(11); h.position.set(s * 62, 6, 42); h.rotation.set(-.5, s * .3, s * .5 + Math.PI * .92); g.add(h); return h; });
     const st = kit(); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) st.add('box', [.18, 170, .18], { c: '#e8402a', p: [s * (54 + i * 5), -92, 46], r: [0, 0, s * (i - 2) * .05] }); g.add(mesh(st.build(), m));
-    return { group: g, look: [0, 12, -120], at: [0, 0, -120], init: g.children.forEach(c => c.position.z -= 120), update(q) { const t = performance.now() / 1000; face.rotation.set(.18, Math.sin(t * .3) * .12, Math.sin(t * .4) * .05); hs.forEach((h, i) => h.position.y = 6 + Math.sin(t * .6 + i * 2) * 4); } };
+    return { group: g, look: [0, 12, -120], at: [0, 0, -120], init: g.children.forEach(c => c.position.z -= 120), update() { const t = U.uReal.value; face.rotation.set(.18, Math.sin(t * .3) * .12, Math.sin(t * .4) * .05); hs.forEach((h, i) => h.position.y = 6 + Math.sin(t * .6 + i * 2) * 4); } };
   },
 };
