@@ -23,6 +23,12 @@ export class Stage {
     this.ghosts = [0, 1, 2, 3].map(k => { const m = ghost(k === 3 ? 'vec3(1.,.72,.28)' : 'vec3(.35,.85,1.)'), r = rig(this.diver.parts, m); r.root.scale.setScalar(1.55); r.root.visible = false; r.m = m; r.x = r.z = 0; this.scene.add(r.root); return r; });
     this.riftDisc = new T.Mesh(this.portal.geometry, this.gates[1]); this.riftDisc.rotation.x = -Math.PI / 2; this.riftDisc.renderOrder = 1; this.riftDisc.visible = false; this.scene.add(this.riftDisc);
     const rk = kit(); for (let i = 0; i < 34; i++) { const a = i / 34 * TAU, l = .7 + (i * 7 % 5) * .28; rk.add('box', [.16, .16, l * 2.2], { c: '#ffffff', g: .32, p: [Math.cos(a) * (1.02 + l * .12) * 6.5, (i * 3 % 7) * .16 - .4, Math.sin(a) * (1.02 + l * .12) * 6.5], r: [0, -a + 1.2, 0] }); } this.riftRim = mesh(rk.build(), mat(ge, { local: '{float t=uReal*1.4;p.xz=rot(t)*p.xz;p*=1.+.05*sin(uReal*5.);}' })); this.riftRim.visible = false; this.scene.add(this.riftRim);
+    // What you see in the amber door is the real view from the blue one, and last frame's view inside that, and so on down.
+    this.thru = new T.ShaderMaterial({ uniforms: { t: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uOn: { value: 1 }, uR: { value: 6 }, uReal: U.uReal }, side: T.DoubleSide, transparent: true, vertexShader: 'varying vec2 v;uniform float uR;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position*uR,1.);}',
+      fragmentShader: 'varying vec2 v;uniform sampler2D t;uniform vec2 uRes;uniform float uOn,uReal;void main(){float r=length(v),a=atan(v.y,v.x);float e=smoothstep(.72,1.,r);vec2 u=gl_FragCoord.xy/uRes+vec2(cos(a),sin(a))*e*.02*sin(a*9.+uReal*5.);vec3 c=texture2D(t,clamp(u,0.,1.)).rgb;c=c*mix(vec3(1.),vec3(.80,.94,1.12),.6)+vec3(.35,.75,1.)*pow(e,3.)*.7;gl_FragColor=vec4(c,uOn);}' });
+    this.eye = new T.PerspectiveCamera(); this.flip = 0; this.odd = 0;
+    // a pair of doors: amber on the way in, blue on the way out
+    this.doors = ['vec3(1.,.62,.16)', 'vec3(.25,.75,1.)'].map(c => { const q = new T.Group(), disc = new T.Mesh(this.portal.geometry, this.thru); disc.rotation.x = -Math.PI / 2; disc.renderOrder = 1; const r1 = kit().add('torus', [6.4, .3, 10, 72], { c: '#fff', g: 1, r: [Math.PI / 2, 0, 0] }).add('torus', [7.3, .09, 6, 72], { c: '#fff', g: 1, r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 3; i++) r1.add('tris', [[[[-.8, 0, 0], [.8, 0, 0], [0, 0, 1.1]]]], { c: '#fff', g: 1, p: [Math.cos(i * TAU / 3) * 8.3, 0, Math.sin(i * TAU / 3) * 8.3], r: [0, Math.PI / 2 - i * TAU / 3, 0] }); q.add(disc, mesh(r1.build(), mat(ge, { color: `col=${c}; glow=.55+.25*sin(uReal*4.);` }))); q.visible = false; this.scene.add(q); return q; });
     // twelve hands, closing
     const hk = kit(); hk.add('poly', [[[0, 0], [2.6, 8], [1.1, 40], [1.9, 120], [-1.9, 120], [-1.1, 40], [-2.6, 8]], 1.1, .2], { c: '#0c0508' }).add('poly', [[[0, 1.4], [1.1, 8], [.35, 38], [-.35, 38], [-1.1, 8]], 1.6], { c: '#ff2a1a', g: 1 }).add('torus', [3, .5, 8, 26], { c: '#0c0508', p: [0, 50, 0] }); const hg = hk.build(), hm = mat(ge, {}); this.hands = Array.from({ length: 12 }, () => { const h = mesh(hg, hm); h.visible = false; h.frustumCulled = false; this.scene.add(h); return h; });
   }
@@ -33,11 +39,21 @@ export class Stage {
     s.group.position.set(g.pos.x, g.pos.y - (1 - up) * 190 - (q ? 0 : (1 - this.aud) * 60), g.pos.z); s.look0 ||= [...s.look]; s.look = [s.look0[0] + g.pos.x, s.look0[1] + (1 - up) * 150, s.look0[2] + g.pos.z]; s.update?.(g, dt); U.uPart.value = Math.min(1, this.aud * 1.15);
   }
   dismiss() { const s = this.guest; if (!s) return; s.group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); s.group.removeFromParent(); this.guest = null; U.uPart.value = 0; }
+  // Render the world again from the far door. Only while the near one is close enough to matter.
+  lookThrough(w) {
+    const [a, b] = this.doors, v = this.view, u = this.thru.uniforms; if (!a.visible || !a.children[0].visible) return; if (v.quality < .8 && u.t.value && (this.odd ^= 1)) return;      // every other frame is plenty on a small machine
+    const W = Math.max(2, v.rt.width >> 1), H = Math.max(2, v.rt.height >> 1);
+    if (!this.far || this.far[0].width !== W || this.far[0].height !== H) { this.far?.forEach(t => t.dispose()); this.far = [0, 1].map(() => new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType })); for (const t of this.far) { v.r.setRenderTarget(t); v.r.clear(); } }
+    const q = w.loop, e = this.eye, c = this.cam, into = this.far[this.flip], last = this.far[this.flip ^= 1]; e.copy(c); e.position.x += q.ex - q.x; e.position.y += q.ey - q.y; e.position.z += q.ez - q.z; e.updateMatrixWorld();
+    const ring = this.ring.visible, was = b.visible; b.visible = this.ring.visible = false; u.t.value = last.texture; u.uRes.value.set(W, H); const me = this.diver.rig.root; me.scale.setScalar(6.5); v.r.setRenderTarget(into); v.r.render(this.scene, e); me.scale.setScalar(1.55);      // that far down you would be a speck
+    b.visible = was; this.ring.visible = ring; u.t.value = into.texture; u.uRes.value.set(v.rt.width, v.rt.height);
+  }
   strange(g, dt) {
     const w = this.w, y = g.pos.y, bk = 1 - Math.exp(-dt * 8), put = (r, p, a, face) => { r.on = (r.on || 0) + ((p ? a : 0) - (r.on || 0)) * (1 - Math.exp(-dt * 9)); r.root.visible = r.on > .02; r.m.uniforms.uG.value = r.on; if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return; const vx = clamp((p.x - r.x) / Math.max(dt, .001) / 26, -1, 1); r.x = p.x; r.z = p.z; r.root.position.set(p.x, y - face, p.z); r.root.rotation.set(-1.25, 0, 0); r.b = (r.b || 0) + (vx - (r.b || 0)) * bk; r.root.rotation.z = -r.b * .75; pose(r.J, g.T * 4 + face, { calm: .3, bank: r.b }); };
     for (let k = 0; k < 3; k++) { const e = g.echoes[k]; put(this.ghosts[k], g.rewind > 0 || !e ? null : e.at(g.T), g.calling ? 0 : .8, .2 + k * .1); }
     const ps = g.past && g.rewind <= 0 && !g.audience && g.kind === 'fall' && !g.pastMet ? g.pastAt(g.T) : null; put(this.ghosts[3], ps, .5, .6);
-    const rf = w.rift, d = rf ? y - rf.y : 0, on = rf && !rf.used && d > -12 && d < 420 && !g.stash; this.riftDisc.visible = this.riftRim.visible = !!on; if (on) { const u = this.riftDisc.material.uniforms; u.uOpen.value = smooth(400, 260, d); u.uR.value = rf.r; this.riftRim.scale.setScalar(smooth(400, 300, d) + .001); }
+    const rf = w.rift, d = rf ? y - rf.y : 0, on = rf && !rf.used && d > -12 && d < 420; this.riftDisc.visible = this.riftRim.visible = !!on; if (on) { const u = this.riftDisc.material.uniforms; u.uOpen.value = smooth(400, 260, d); u.uR.value = rf.r; this.riftRim.scale.setScalar((smooth(400, 300, d) + .001) * rf.r / 6.5); }
+    const lp = w.loop, near = lp && lp.left > 0 && !g.stash ? 1 : 0; [[lp?.x, lp?.y, lp?.z], [lp?.ex, lp?.ey, lp?.ez]].forEach(([dx, dy, dz], k) => { const q = this.doors[k], e = y - (dy ?? 0), on = near && e < 330 && e > (k ? -45 : -12); q.visible = !!on; if (!on) return; q.position.set(dx, dy, dz); q.children[0].visible = k === 0 && e < 200; if (k === 0) { this.thru.uniforms.uR.value = lp.r; this.thru.uniforms.uOn.value = smooth(200, 150, e); } q.children[1].scale.setScalar(smooth(330, 250, e) + .001); q.children[1].rotation.y = U.uReal.value * (k ? -1 : 1) * .6; });
     const h = g.hunt; this.dread = (this.dread || 0) + ((h ? 1 - smooth(8, 100, h.h) * .75 : 0) - (this.dread || 0)) * (1 - Math.exp(-dt * 4)); if (h) this.hh = h.h; else this.hh = (this.hh ?? 120) + dt * 90;
     const tick = Math.floor(U.uReal.value * 2) + Math.min(1, (U.uReal.value * 2 % 1) * 6); this.hands.forEach((o, i) => { o.visible = this.dread > .02; if (!o.visible) return; const a = i / 12 * TAU + tick * TAU / 60, q = 7 + this.hh * .34, tip = -16 + this.hh * .42; o.position.set(g.pos.x + Math.cos(a) * q, y + tip, g.pos.z + Math.sin(a) * q); o.rotation.set(0, -a + Math.PI / 2, 0); o.rotateX(.16 + this.hh * .003); });
     this.view.fx.uHunt.value = this.dread; const v = g.vertigo > 0 ? smooth(0, .8, g.vertigo) * smooth(7, 6.2, g.vertigo) : 0; this.vert = v; this.view.fx.uKal.value = this.calm ? 0 : v;
@@ -62,7 +78,7 @@ export class Stage {
   }
   build(i, o) {
     this.view.skip(4);
-    const w = new World(i, o), old = this.w; if (old) { if (o.hold) old.group.removeFromParent(); else old.dispose(); } if (!o.hold && this.kept2) { this.kept2.dispose(); this.kept2 = null; } if (o.hold) this.kept2 = old; this.show(w, !!old, o.back ?? o.next ?? i + 1); return w;
+    const w = new World(i, o), old = this.w; if (old) { if (o.hold && !o.chain) old.group.removeFromParent(); else old.dispose(); } if (!o.hold && this.kept2) { this.kept2.dispose(); this.kept2 = null; } if (o.hold && !o.chain) this.kept2 = old; this.show(w, !!old, o.back ?? o.next ?? i + 1); return w;
   }
   // Coming back out of a rift: the world was only set aside.
   resume(w, next = w.i + 1) { this.view.skip(3); this.kept2 = null; const old = this.w; if (old && old !== w) old.dispose(); this.show(w, true, next); }
@@ -131,7 +147,7 @@ export class Stage {
     this.rip += dt; this.hit = Math.max(0, this.hit - dt * 2.2); this.flash = Math.max(0, this.flash - dt * 1.7);
     fx.uRip.value = this.rip; fx.uRipA.value = this.ripA * Math.max(0, 1 - this.rip * 1.1); fx.uRush.value = this.calm ? 0 : clamp(L.tempo * L.tempo * w.V / 60, 0, 2) * (1 - this.aud); fx.uSlow.value = smooth(.1, .9, L.p) * (1 - this.aud * .6) * (g.standing ? .2 : 1);
     fx.uHit.value = this.hit; fx.uBack.value += ((g.rewind > 0 ? 1 : 0) - fx.uBack.value) * (1 - Math.exp(-dt * 14)); fx.uFlash.value.set(this.flashC.r, this.flashC.g, this.flashC.b, Math.min(.95, this.flash));
-    this.view.render(this.scene);
+    this.lookThrough(w); this.view.render(this.scene);
   }
 }
 const twinMat = w => w.mat({ color: 'float gg=dot(col,vec3(.3,.5,.2)); col=mix(vec3(gg),vec3(1.,.78,.9),.35)*1.05; glow=.1;', post: 'c=mix(c,.5+.5*cos(6.28*(fr*1.2+vec3(0.,.33,.67))),fr*.6);' });

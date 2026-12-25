@@ -83,9 +83,15 @@ export class Game {
   }
   leaveEcho() { const b = Math.floor(this.T * 60), a = Math.max(0, Math.floor((this.T - this.rewind) * 60)); this.echoes.push(new Echo(a / 60, this.history.slice(a * 2, b * 2 + 2))); if (this.echoes.length > 3) this.echoes.shift(); }
   enterRift(to) {
-    const f = to === undefined ? this.w.rift : { to }; f.used = true; const S = this.stash = {}; for (const k of HELD) S[k] = this[k]; this.history = new Float32Array(2 * 60 * 32).fill(NaN);
-    this.i = f.to; this.w = this.build(f.to, { short: true, first: true, wild: true, hold: true, back: S.i }); this.T = 0; this.pos.y = 0; this.flow = 1; this.echoes = []; this.past = null; this.trace = []; this.hunt = null; this.focus = null; this.lastSlot = 0; this.clock.shake = 0; this.favour = 0;
-    this.stats.rifts++; this.gain(30); this.clock.breathe(40); this.emit('rift', this.i);
+    const f = to === undefined ? this.w.rift : { to }, chain = !!this.stash; f.used = true; this.hole = chain ? this.hole + 1 : 1; const S = this.stash ||= {}; if (!chain) for (const k of HELD) S[k] = this[k]; this.history = new Float32Array(2 * 60 * 32).fill(NaN);
+    this.i = f.to; this.w = this.build(f.to, { short: true, first: true, wild: true, hold: true, chain, back: S.i, home: S.i, deep: this.hole }); this.T = 0; this.pos.y = 0; this.flow = 1; this.echoes = []; this.past = null; this.trace = []; this.hunt = null; this.focus = null; this.lastSlot = 0; this.clock.shake = 0; this.favour = 0;
+    this.stats.rifts++; this.stats.deepest = Math.max(this.stats.deepest || 0, this.hole); this.save.deepest = Math.max(this.save.deepest || 0, this.hole); this.gain(15 * Math.min(4, this.hole)); this.clock.breathe(40); this.emit('rift', this.i);
+  }
+  // The door below opens above. The world runs again from there, with you already in it.
+  goRound(q) {
+    q.left--; this.rewind = q.up; this.leaveEcho(); this.rewind = 0; const y0 = this.pos.y; this.T = Math.max(.05, this.T - q.up); this.pos.y = -this.T * this.w.V; this.pos.x = q.ex; this.pos.z = q.ez; this.lastSlot = Math.floor(this.T * 60); this.safe = 1;
+    for (const m of this.w.motes) if (m.got && m.y < this.pos.y && m.y > y0) this.w.untake(m); for (const e of this.w.encs) e.update(this, 0, -1);
+    if (this.hunt) { this.hunt = null; this.debt = 0; } this.clock.breathe(30); this.gain(20); this.emit('loop', q.left);
   }
   leaveRift() { const S = this.stash; this.stash = null; Object.assign(this, S); this.pos.y = -this.T * this.w.V; this.safe = 1.2; this.clock.shake = this.w.shake || 0; this.resume?.(this.w, this.endless ? this.nextI : this.i + 1); this.emit('back', this.i); }
   // The path you took is kept, so that next time you can fall beside yourself.
@@ -175,7 +181,8 @@ export class Game {
       }
     }
     if (fwd && this.past && !this.pastMet && !this.stash) { const q = this.pastAt(this.T); if (q && Math.hypot(q.x - x, q.z - z) < 4) { this.pastT += dt; if (this.pastT > .8) { this.pastMet = true; c.breathe(30); this.gain(45); this.emit('self'); } } }
-    const rf = w.rift; if (fwd && rf && !rf.used && !this.stash) { if (y0 > rf.y + 330 !== y > rf.y + 330) this.emit('riftnear', rf); if (y0 >= rf.y && y < rf.y && Math.hypot(x - rf.x, z - rf.z) < rf.r) { this.enterRift(); return; } }
+    const rf = w.rift; if (fwd && rf && !rf.used && this.kind !== 'first') { if (!this.stash && y0 > rf.y + 330 !== y > rf.y + 330) this.emit('riftnear', rf); if (y0 >= rf.y && y < rf.y && Math.hypot(x - rf.x, z - rf.z) < rf.r) { this.enterRift(); return; } }
+    const lp = w.loop; if (fwd && lp && lp.left > 0 && !this.stash && y0 >= lp.y && y < lp.y && Math.hypot(x - lp.x, z - lp.z) < lp.r) { this.goRound(lp); return; }
     w.update(this, dt, dT);
     this.focus = null; let best = 1e9;
     if (this.kind !== 'first') for (const e of w.encs) { e.update(this, dt, this.rewind > 0 ? -1 : dT); if (e.state) continue; const d = Math.abs(e.mark.y - y); if (e.dy > -260 && d < best) { best = d; this.focus = e; } }

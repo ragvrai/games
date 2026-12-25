@@ -25,7 +25,8 @@ Serve this folder over HTTP (`python3 -m http.server 8000`) and open it. It need
 - **Breath** pays for slowness and comes back in free fall. Nobody charges you while you are with them.
 - **Thirteen ranks**, from half speed to a full stop. You need the last one to land.
 - **Echoes** (rank 3). Rewinding leaves behind the you that you took back, doing exactly what you undid. Every world has one person who needs you both: stand in one ring, rewind, take the other. On later falls you also pass the you from last time.
-- **Rifts** are holes with another world in them. Fall in and you are there for a moment, then back where you were.
+- **Rifts** are holes with another world in them. Each one has another inside: keep hitting them to go deeper, miss one and you are back where you were.
+- **Loop doors.** In at the amber ring, out at the blue one above it, falling past the you from a moment ago.
 - **The Hour** comes for anyone who takes too much time. It moves in real time, so slowing down only slows you. Outfall it, or lose two seconds.
 - **Vertigo** follows four meetings without a miss, then five, then more: time costs nothing and everything counts double.
 - **Fealty.** Meet three people in a world and its sovereign offers an oath: one boon, one burden. You can serve three. Rivals cannot be served together, and a broken oath is remembered. Once in every world you can call on each one you serve, and they come, whatever world you are in.

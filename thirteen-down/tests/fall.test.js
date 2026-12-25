@@ -85,7 +85,7 @@ test('an echo repeats exactly what you undid, and some people need both of you',
 });
 
 test('a rift drops you somewhere else and brings you back to the same moment', () => {
-  for (let i = 0; i < 12; i++) { const g = newGame(save(4000), 30 + i); g.start('fall', i); const r = g.w.rift, w = g.w, met = g.w.encs; assert.ok(r && r.to !== i && r.to < 12); g.T = -r.y / g.w.V - .2; g.pos.x = r.x; g.pos.z = r.z; const T = g.T; let n = 0; while (!g.stash && n++ < 60) g.update(dt, { to: r }); assert.ok(g.stash, `${LORE[i].name}: fell in`); assert.equal(g.i, r.to); assert.equal(g.tryRewind(), false);
+  for (let i = 0; i < 12; i++) { const g = newGame(save(4000), 30 + i); g.start('fall', i); const r = g.w.rift, w = g.w, met = g.w.encs; assert.ok(r && r.to !== i && r.to < 12); g.T = -r.y / g.w.V - .2; g.pos.x = r.x; g.pos.z = r.z; const T = g.T; let n = 0; while (!g.stash && n++ < 60) g.update(dt, { to: r }); assert.ok(g.stash, `${LORE[i].name}: fell in`); assert.ok(g.w.rift, 'there is always another hole'); g.w.rift = null; assert.equal(g.i, r.to); assert.equal(g.tryRewind(), false);
     let t = 0; while (g.stash && t < 20) { g.update(dt, still); t += dt; } near(t, 30 / 13, .1); assert.equal(g.i, i); assert.equal(g.w, w); assert.equal(g.w.encs, met); near(g.T, T + .2, .1); assert.ok(!g.save.met[r.to]); assert.equal(g.save.reached, i); }
 });
 
@@ -244,4 +244,15 @@ test('picture quality settles instead of flickering, on any machine', async () =
 test('rushing takes you to a fast resident, but all the way when the Hour is behind you', () => {
   const go = hunted => { const g = newGame(save(9999), 25); g.start('fall', 5); g.clock.steady = true; g.w.obs.length = 0; g.w.rift = null; const e = g.w.encs[3]; g.w.encs.forEach(q => { if (q !== e) q.state = -1; }); g.T = e.Te - 1.5; g.pos.y = -g.T * 60; if (hunted) g.hunt = { h: 60, age: 0 }; for (let i = 0; i < 25; i++) g.update(dt, { x: 0, z: 0, haste: true }); return [g.clock.p, e.p]; };
   const [p, mark] = go(false); near(p, mark, .005); assert.ok(go(true)[0] < mark - .02);
+});
+
+test('rabbit holes go as deep as you can aim, and always lead back to where you left', () => {
+  const g = newGame(save(4000), 31); g.start('fall', 3); const w = g.w, r = w.rift; g.enterRift(); const T = g.T; let n = 1, prev = g.i; while (n < 6) { const q = g.w.rift; g.pos.x = q.x; g.pos.z = q.z; g.T = 1.84; g.pos.y = -g.T * g.w.V; while (g.hole === n && g.stash) g.update(dt, { to: q }); assert.equal(g.hole, ++n); assert.notEqual(g.i, prev); prev = g.i; }
+  g.w.rift = null; while (g.stash) g.update(dt, still); assert.equal(g.w, w); assert.equal(g.i, 3); assert.equal(g.save.deepest, 6); assert.ok(r.used);
+});
+
+test('a loop door puts you above yourself, with everyone back and the Hour gone, three times', () => {
+  let seen = 0; for (let i = 0; i < 12; i++) { const g = newGame(save(9999), 40 + i); g.start('fall', i); const q = g.w.loop; if (!q) continue; seen++; g.w.rift = null; g.w.obs.length = 0; g.T = -q.y / 60 - 3; g.pos.y = -g.T * 60;
+    for (let k = 0; k < 3; k++) { const left = q.left; g.hunt = { h: 90, age: 0 }; let t = 0; while (q.left === left && t < 20) { g.update(dt, { to: q }); t += dt; } assert.equal(q.left, left - 1, LORE[i].name); near(g.T, -q.y / 60 - 2.5, .1); assert.equal(g.hunt, null); assert.ok(g.echoes[g.echoes.length - 1].at(g.T + .5), 'you are already there'); }
+    while (g.T < -q.y / 60 + .3) g.update(dt, { to: q }); assert.equal(q.left, 0); } assert.ok(seen >= 9, `${seen} worlds have doors`);
 });

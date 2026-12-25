@@ -43,8 +43,9 @@ function on(k, d) {
   else if (k === 'escaped') { snd.play('fast'); ui.toast('You outfell it', '', 1.4); }
   else if (k === 'caught') { snd.play('caught'); stage.hit = 1; stage.shakeA = 2.4; stage.spark('#3a0004', 1.1); ui.toast('The Hour took two seconds', 'They were yours', 2.4); }
   else if (k === 'riftnear') { if (!save.seen.hole) { save.seen.hole = 1; ui.toast('A rift', 'There is another world in that hole. Aim for it', 3.4); } }
-  else if (k === 'rift') { snd.world(d); snd.play('enter'); stage.spark(LORE[d].sky[1], .8); stage.ripple(2); stage.kick = 1.4; ui.title(d, true, -1, 'Through a rift'); }
-  else if (k === 'back') { snd.world(d, game.w.mix); snd.play('back'); stage.spark(LORE[d].sky[1], .7); stage.ripple(2); ui.title(d, true, -1, 'Back, and nobody noticed'); }
+  else if (k === 'rift') { snd.world(d); snd.play('enter'); stage.spark(LORE[d].sky[1], .8); stage.ripple(2); stage.kick = 1.4; ui.title(d, true, -1, game.hole > 1 ? `Through, ${game.hole} worlds deep` : 'Through a rift'); if (game.hole === 1 && !save.seen.holeTold) { save.seen.holeTold = 1; ui.toast('There is another hole', 'Hit it to go deeper, or miss it to go back', 2.6); } }
+  else if (k === 'loop') { save.seen.loop = 1; snd.play('back'); snd.play('note', 3 - d); stage.spark('#7fd0ff', .5); stage.ripple(1.6); stage.kick = 1.2; ui.toast(d ? 'Around again' : 'The doors have closed', save.seen.loopTold ? '' : 'That is you, a moment ago', save.seen.loopTold ? 1.3 : 3); save.seen.loopTold = 1; }
+  else if (k === 'back') { snd.world(d, game.w.mix); snd.play('back'); stage.spark(LORE[d].sky[1], .7); stage.ripple(2); ui.title(d, true, -1, game.hole > 1 ? `Back, from ${game.hole} worlds deep` : 'Back, and nobody noticed'); }
   else if (k === 'self') { snd.play('note', 4); stage.ripple(.8); ui.say('That is you, from last time. You nod. You nod back.', 4.5); }
   else if (k === 'mote') snd.mote(moteN++);
   else if (k === 'note') snd.play('note', d);

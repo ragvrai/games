@@ -6,14 +6,14 @@ import { KINDS, Meet } from './meet.js';
 import { WORLDS_BUILD } from './worlds/index.js';
 
 export class World {
-  constructor(i, { short = false, first = false, met = {}, mix = -1, wild = false, pace = 1, oaths = [], seed = (Math.random() * 1e9) | 0 } = {}) {
+  constructor(i, { short = false, first = false, met = {}, mix = -1, wild = false, deep = 0, home = -1, pace = 1, oaths = [], seed = (Math.random() * 1e9) | 0 } = {}) {
     this.i = i; this.lore = LORE[i]; this.short = short; this.first = first; this.met = met; this.mix = mix; this.wild = wild; this.thin = mix >= 0 ? .62 : 1; this.rng = rng(seed);
     this.dur = short ? FALL_SECONDS / 13 : FALL_SECONDS / pace; this.V = short ? 110 : FALL * pace; this.len = this.dur * this.V;
     this.group = this.root = new T.Group(); this.motes = []; this.obs = []; this.encs = []; this.ticks = []; this.env = makeEnv(this.lore);
     this.weather = { color: '#ffffff', size: .05, n: 500, alpha: .6, fall: 0, glow: 0, shape: 0 };
     const def = this.def = WORLDS_BUILD[i]; this.sovT = short || !def.sovereign ? 0 : this.dur * .865;   // nobody rules Home
     this.placeFolk(def); this.flipT = this.short ? 1e9 : this.encs[4].Te - 1.26; def.build(this); if (mix >= 0) this.collide(mix);
-    if (!short && i < 12) this.tear(); if (i === 12 && !short) this.gather(oaths); this.turn = null;
+    if (!short && i < 12) { this.tear(); this.hang(); } if (deep && deep < 8) { let to; do to = this.rng.i(12); while (to === i || to === home); const [x, z] = this.polar(0, Math.min(15, 1 + deep * 2.4)); this.rift = { to, x, z, r: Math.max(3.8, 7.2 - deep * .5), y: -206, used: false }; } if (i === 12 && !short) this.gather(oaths); this.turn = null;
     // down is a habit, not a law. Obverse is confusing enough already
     if (!short && i > 0 && i < 12 && i !== 8) { const T0 = this.dur * this.rng.r(.2, .5); this.turn = { T0, T1: T0 + this.dur * this.rng.r(.16, .26), a: this.rng.pick([Math.PI, Math.PI, Math.PI / 2, -Math.PI / 2]) }; }
     this.sov = null; if (def.sovereign && !short) { const s = this.sov = def.sovereign(this) || null; if (s) { s.group.position.set(0, -this.len * .865, 0); this.group.add(s.group); } }
@@ -33,6 +33,11 @@ export class World {
   tear() {
     const r = this.rng, k = 1 + r.i(5), a = this.encs[k], b = this.encs[k + 1]; let to; do to = r.i(12); while (to === this.i || to === this.i + 1 || to === this.mix); const [x, z] = this.polar(9, 17); this.rift = { to, x, z, r: 6.5, y: -(a.depth + b.depth) / 2 - (a.above > 40 ? 34 : 0), used: false };
     const q = this.rift; this.obs = this.obs.filter(o => o.y < q.y - 25 || o.y > q.y + 45 || o.test(q.x, q.z, -o.y / this.V) > 9);
+  }
+  // Loop doors: into the lower one, out of the upper one, and past yourself on the way.
+  hang() {
+    const r = this.rng, lo = this.encs[6], hi = this.encs[7], y = -(lo.depth + (lo.above > 40 ? lo.above : 0) * .5 + hi.depth) / 2, [x, z] = this.polar(8, 16), a = Math.atan2(z, x) + 2.2 + r(); this.loop = { x, z, y, r: 6.2, left: 3, up: 2.5, ex: Math.cos(a) * 9, ez: Math.sin(a) * 9, ey: y + 2.5 * this.V };
+    if (Math.abs(this.loop.y - this.rift.y) < 60) { this.loop = null; return; } const q = this.loop; this.obs = this.obs.filter(o => { const T = -o.y / this.V; return !(o.y > q.y - 20 && o.y < q.y + 45 && o.test(q.x, q.z, T) < 9) && !(o.y > q.ey - 60 && o.y < q.ey + 10 && o.test(q.ex, q.ez, T) < 9); });
   }
   // ---- numbers scaled to how deep this world is ----
   n(k) { return Math.max(1, Math.round(k * this.thin * (this.len + 260) / 2060)); }
@@ -83,6 +88,7 @@ export class World {
     for (const im of ims) im.userData.list.forEach((p, i) => { p.mote.im = im; p.mote.k = i; });
   }
   took(m) { const a = m.im.geometry.attributes.iA; a.setX(m.k, 1); a.needsUpdate = true; }
+  untake(m) { m.got = 0; const a = m.im?.geometry.attributes.iA; if (a) { a.setX(m.k, 0); a.needsUpdate = true; } }
   force(g, f) { this.def.force?.(this, g, f); for (const e of this.encs) e.pull?.(g, f); }
   get shake() { return this.def.shake || 0; }
   update(g, dt, dT) {
