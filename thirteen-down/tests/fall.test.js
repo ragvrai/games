@@ -1,0 +1,92 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { newGame, run } from './harness.js';
+import { blankSave } from '../src/game.js';
+import { Clock, RANKS, TOP, toDial, toTempo, xpFor, rankOf, rng, FALL_SECONDS, WORLDS } from '../src/time.js';
+import { LORE, RIVAL, swear, modsOf, MAX_OATHS } from '../src/lore.js';
+
+const still = { x: 0, z: 0, hold: 0 }, dt = 1 / 60;
+const save = xp => ({ ...blankSave(), first: false, xp });
+const near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m || ''} expected about ${b}, got ${a}`);
+
+test('there are thirteen worlds with eight people in each', () => {
+  assert.equal(LORE.length, 13); assert.equal(WORLDS, 13);
+  for (const l of LORE) { assert.equal(l.folk.length, 8); assert.ok(l.law && l.sov && l.says); }
+  assert.equal(new Set(LORE.map(l => l.name)).size, 13);
+});
+
+test('without slowing time you fall for thirty seconds straight', () => {
+  const g = newGame(save(0)); g.start('fall', 0); let t = 0; while (g.i === 0 && t < 60) { g.update(dt, still); if (g.audience) g.answer(false); t += dt; }
+  near(t, FALL_SECONDS, .1, 'one world');
+});
+
+test('the first fall is thirty seconds through all thirteen, and holding on does nothing', () => {
+  const g = newGame(); g.start('first'); const seen = new Set(); let t = 0; while (g.mode === 'fall' && t < 60) { seen.add(g.i); g.update(dt, { x: 0, z: 0, hold: 1 }); t += dt; }
+  near(t, 30, .3, 'the whole fall'); assert.equal(seen.size, 13); assert.equal(g.mode, 'impact'); assert.equal(g.stats.met, 0); assert.equal(g.save.first, false);
+});
+
+test('slowing time stretches the same thirty seconds', () => {
+  const g = newGame(save(xpFor(8))); g.start('fall', 0); let t = 0; while (g.i === 0 && t < 200) { g.update(dt, { x: 0, z: 0, hold: 1 }); if (g.audience) g.answer(false); t += dt; }
+  assert.ok(t > 55, `took ${t}`); near(g.stats.world, 30, .2, 'world time');
+});
+
+test('the dial and tempo are inverses, and every rank goes slower than the last', () => {
+  for (const t of [2, 1, .5, .25, .1, .03, .01, .005]) near(toTempo(toDial(t)), t, 1e-6); assert.equal(toTempo(1), 0);
+  for (let r = 1; r <= TOP; r++) { assert.ok(RANKS[r] < RANKS[r - 1]); assert.equal(rankOf(xpFor(r)), r); } assert.equal(RANKS[TOP], 0); assert.equal(TOP, 13);
+});
+
+test('breath runs out, and time runs on until it returns', () => {
+  const c = new Clock(0); let said; for (let i = 0; i < 60 * 60 && !said; i++) said = c.step(dt, { hold: 1 }); assert.equal(said, 'winded');
+  for (let i = 0; i < 40; i++) c.step(dt, { hold: 1 }); assert.ok(c.tempo > .95, 'time is running again'); for (let i = 0; i < 60 * 4; i++) c.step(dt, {}); assert.equal(c.winded, false);
+});
+
+test('everyone in every world can be met', () => {
+  const met = LORE.map(() => new Set());
+  for (let seed = 1; seed <= 6; seed++) { const s = save(xpFor(TOP)); run(newGame(s, seed), 'fall', { skill: 1 }); for (const i in s.met) s.met[i].forEach((v, k) => v && met[i].add(k)); }
+  met.forEach((m, i) => assert.equal(m.size, 8, `${LORE[i].name}: missing ${LORE[i].folk.filter((_, k) => !m.has(k)).map(f => f[0])}`));
+});
+
+test('nobody can be met at full speed, except in the garden', () => {
+  const s = save(xpFor(TOP)); const g = newGame(s, 2); g.start('fall', 0);
+  while (g.mode === 'fall') { if (g.audience) g.answer(false); const f = g.focus; g.update(1 / 30, { to: f ? { x: f.mark.x, z: f.mark.z } : { x: 0, z: 0 } }); }
+  for (const i of [0, 1, 2, 3, 6, 7, 8, 9, 11, 12]) assert.equal((s.met[i] || []).filter(Boolean).length, 0, LORE[i].name);
+});
+
+test('an ordinary player lands within three falls, but not before learning to stop', () => {
+  for (const seed of [11, 12, 13]) {
+    const r = rng(seed), s = save(0); let how, n = 0; do { const before = s.xp; const o = run(newGame(s, seed * 10 + n), 'fall', { skill: .45, person: true, rand: r }); how = o.how; n++; assert.ok(s.xp > before + 1500, 'a fall is worth something'); } while (how !== 'landed' && n < 4);
+    assert.ok(n <= 3, `took ${n} falls`); assert.ok(s.xp >= xpFor(TOP));
+  }
+});
+
+test('you only land by stopping just above the ground', () => {
+  const go = (xp, plan) => { const g = newGame(save(xp)); g.start('fall', 12); let t = 0; while (g.mode === 'fall' && t < 300) { const m = g.left * g.w.V; g.update(dt, { x: 0, z: 0, want: plan(m) }); g.clock.breath = 100; t += dt; } return g.mode; };
+  assert.equal(go(xpFor(TOP), m => m < 10 ? 1 : m < 40 ? .8 : null), 'landed'); assert.equal(go(xpFor(TOP), () => null), 'impact'); assert.equal(go(xpFor(TOP - 1), m => m < 40 ? 1 : null), 'impact');
+});
+
+test('rewinding goes back up the way you came and gives people a second chance', () => {
+  const g = newGame(save(xpFor(6))); g.start('fall', 1); while (g.T < 6) { g.update(dt, { x: Math.sin(g.T * 3), z: 0 }); } const e = g.w.encs.find(e => e.state === -1); assert.ok(e, 'somebody was missed');
+  while (g.T < e.Te + 1.4) g.update(dt, { x: Math.sin(g.T * 3), z: 0 }); const T0 = g.T, x0 = g.pos.x, b = g.clock.breath; assert.equal(g.tryRewind(), true); assert.ok(g.clock.breath < b); while (g.rewind > 0) g.update(dt, still);
+  near(T0 - g.T, 2.6, .1); assert.notEqual(x0, g.pos.x); assert.equal(e.state, 0); assert.equal(newGame(save(0)).tryRewind(), false);
+});
+
+test('fealty: three at most, and never to rivals', () => {
+  for (let i = 0; i < 12; i++) assert.equal(RIVAL[RIVAL[i]], i); let o = []; ({ oaths: o } = swear(o, 0)); let r = swear(o, RIVAL[0]); assert.deepEqual(r, { oaths: [RIVAL[0]], broken: [0] });
+  r = swear([0, 1, 2], 3); assert.equal(r.oaths.length, MAX_OATHS); assert.deepEqual(r.broken, [0]); for (let i = 0; i < 12; i++) assert.ok(Object.keys(modsOf([i])).length >= 2, `${LORE[i].short} has a boon and a burden`);
+});
+
+test('a sovereign notices three meetings, and a broken oath raises the price', () => {
+  const s = save(xpFor(9)); let g = newGame(s, 4); g.start('fall', 0); g.favour = 3; g.T = g.w.sovT; g.update(dt, still); assert.equal(g.audience, true); const T = g.T; for (let i = 0; i < 60; i++) g.update(dt, still); assert.equal(g.T, T, 'time waits for the answer'); g.answer(true); assert.deepEqual(s.oaths, [0]); assert.equal(g.mods.steer, 1.5);
+  g.start('fall', RIVAL[0]); g.favour = 3; g.T = g.w.sovT; g.update(dt, still); g.answer(true); assert.deepEqual(s.spurned, [0]);
+  g.start('fall', 0); g.favour = 4; g.T = g.w.sovT; g.update(dt, still); assert.equal(g.audience, false);
+});
+
+test('no obstacle sits on top of a meeting, and there is always a way past', () => {
+  for (let i = 0; i < 13; i++) { const g = newGame(save(9999), 21); g.start('fall', i); for (const o of g.w.obs) { const T = -o.y / g.w.V; let free = 0; for (let a = 0; a < 24; a++) for (const r of [6, 14, 22, 28]) if (o.test(Math.cos(a / 24 * 6.283) * r, Math.sin(a / 24 * 6.283) * r, T) > 1.5) free++; assert.ok(free > 20, `${LORE[i].name}: ${o.why} blocks the way`); } }
+});
+
+test('every file the page names exists', () => {
+  const root = new URL('../', import.meta.url), html = fs.readFileSync(new URL('index.html', root), 'utf8'), css = fs.readFileSync(new URL('style.css', root), 'utf8');
+  for (const [, f] of [...html.matchAll(/(?:src|href)="([^"#:]+)"/g), ...css.matchAll(/url\(([^)]+)\)/g)]) assert.ok(fs.existsSync(new URL(f, root)), f);
+});
