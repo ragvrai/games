@@ -20,7 +20,7 @@ Serve this folder over HTTP (`python3 -m http.server 8000`) and open it. It need
 
 ## How it works
 
-- **The first fall** is thirty seconds straight through all thirteen worlds, with no control over time. After that, each world lasts thirty seconds unless you slow it.
+- **The first fall** is thirty seconds straight through all thirteen worlds, with no control over time. You can skip it. After that, each world lasts thirty seconds unless you slow it.
 - **Everyone lives at their own tempo**, marked on the dial. Match it and stay in the ring. Most worlds add a rule of their own: ring bells in order, wind automata, spell a word, carry pollen, keep pace, catch lightning, steer your reflection, pluck arrows, hit drums, hold an orbit.
 - **Breath** pays for slowness and comes back in free fall. Nobody charges you while you are with them.
 - **Thirteen ranks**, from half speed to a full stop. You need the last one to land.
