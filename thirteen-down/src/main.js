@@ -1,7 +1,7 @@
 import { View } from './view.js';
 import { Stage } from './stage.js';
 import { Game, blankSave, convert, STEP } from './game.js';
-import { UI, pace } from './ui.js';
+import { UI, pace, mid } from './ui.js';
 import { Input } from './input.js';
 import { Sound } from './sound.js';
 import { Bot } from './bot.js';
@@ -30,43 +30,43 @@ function on(k, d) {
   if (state !== 'fall') return;
   if (k in FOUND_BY) save.seen[FOUND_BY[k]] = 1;
   if (k === 'enter') { ui.title(d, game.short, game.w.mix); snd.world(d, game.w.mix); ui.streak(game.streak, game.need); if (d !== game.stats.from || game.stats.real > .1) { snd.play('enter'); stage.spark(LORE[d].sky[1], .55); stage.ripple(1.2); } snd.quiet = !!game.mods.mute; keep(); }
-  else if (k === 'met') { snd.play('met'); if (d.kind === 'duet') save.seen.pair = 1; stage.ripple(1); stage.kick = 1; stage.spark(LORE[game.i].accent, .16); if (d.line !== '.') ui.say(d.line, 5.5); else ui.say('It looks at you. It was never not looking.', 5); if (coach < 4) coach = 4; }
+  else if (k === 'met') { snd.play('met'); if (d.kind === 'duet') save.seen.pair = 1; stage.ripple(1); stage.kick = 1; stage.spark(LORE[game.i].accent, .16); if (d.line !== '.') ui.say(d.line, 5.5); else ui.say('The cat stares at you.', 4); if (coach < 4) coach = 4; }
   else if (k === 'streak') ui.streak(d, game.need);
-  else if (k === 'vertigo') { ui.streak(d || 4, d || 4); snd.play('vertigo'); stage.ripple(2); stage.kick = 1.6; ui.toast('Vertigo', 'Time is free. Everything counts double', 2.6); }
-  else if (k === 'call') { snd.play('call'); ui.hush(); body.classList.add('calling'); stage.shakeA = 1.4; stage.ripple(2); ui.toast(LORE[d].short, CALLS[d][0], 1.5); }
-  else if (k === 'called') { snd.play('called'); body.classList.remove('calling'); stage.spark(LORE[d].accent, .75); stage.ripple(2); stage.kick = 1.4; stage.shakeA = 1; ui.toast(CALLS[d][1], '', 2.6); }
+  else if (k === 'vertigo') { ui.streak(d || 4, d || 4); snd.play('vertigo'); stage.ripple(2); stage.kick = 1.6; ui.toast('Vertigo!', 'Slowing is free and you get double experience', 2.6); }
+  else if (k === 'call') { snd.play('call'); ui.hush(); body.classList.add('calling'); stage.shakeA = 1.4; stage.ripple(2); ui.toast(`${LORE[d].short} ${d === 9 ? 'are' : 'is'} here`, '', 1.5); }
+  else if (k === 'called') { snd.play('called'); body.classList.remove('calling'); stage.spark(LORE[d].accent, .75); stage.ripple(2); stage.kick = 1.4; stage.shakeA = 1; ui.toast(CALLS[d], '', 3); }
   else if (k === 'gathered') stage.kick = 1;
-  else if (k === 'shield') { snd.play('drum', 1); stage.kick = 1; ui.toast('Blocked', d ? `${d} left` : 'That was the last', 1.2); }
-  else if (k === 'turn') { if (stage.calm) return; snd.play('turn'); if (!save.seen.turnTold) { save.seen.turnTold = 1; ui.toast('Down has changed its mind', 'Up on the screen is still up for you', 3.4); } }
+  else if (k === 'shield') { snd.play('drum', 1); stage.kick = 1; ui.toast('Blocked', d ? `${d} more like that` : 'That was the last one', 1.2); }
+  else if (k === 'turn') { if (stage.calm) return; snd.play('turn'); if (!save.seen.turnTold) { save.seen.turnTold = 1; ui.toast('Gravity just turned', 'Your controls still match the screen', 3.4); } }
   else if (k === 'taken') { snd.play('caught'); snd.play('impact'); stage.spark('#1a0002', 1.4); dying = 1.1; state = 'dying'; body.classList.remove('falling'); ui.hush(); keep(); }
-  else if (k === 'hour') { snd.play('hour'); stage.shakeA = 1; ui.queue = []; ui.toastT = .01; ui.gapT = 0; ui.toast('The Hour has noticed you', save.seen.hourTold ? 'Let go. Fall' : 'It wants back the time you took. Let go of time and outfall it', save.seen.hourTold ? 1.8 : 3.4); save.seen.hourTold = 1; }
-  else if (k === 'escaped') { snd.play('fast'); ui.toast('You outfell it', '', 1.4); }
-  else if (k === 'caught') { snd.play('caught'); stage.hit = 1; stage.shakeA = 2.4; stage.spark('#3a0004', 1.1); ui.toast('The Hour took two seconds', 'They were yours', 2.4); }
-  else if (k === 'riftnear') { if (!save.seen.hole) { save.seen.hole = 1; ui.toast('A rift', 'There is another world in that hole. Aim for it', 3.4); } }
-  else if (k === 'rift') { snd.world(d); snd.play('enter'); stage.spark(LORE[d].sky[1], .8); stage.ripple(2); stage.kick = 1.4; ui.title(d, true, -1, game.hole > 1 ? `Through, ${game.hole} worlds deep` : 'Through a rift'); if (game.hole === 1 && !save.seen.holeTold) { save.seen.holeTold = 1; ui.toast('There is another hole', 'Hit it to go deeper, or miss it to go back', 2.6); } }
-  else if (k === 'loop') { save.seen.loop = 1; snd.play('back'); snd.play('note', 3 - d); stage.spark('#7fd0ff', .5); stage.ripple(1.6); stage.kick = 1.2; ui.toast(d ? 'Around again' : 'The doors have closed', save.seen.loopTold ? '' : 'That is you, a moment ago', save.seen.loopTold ? 1.3 : 3); save.seen.loopTold = 1; }
-  else if (k === 'back') { snd.world(d, game.w.mix); snd.play('back'); stage.spark(LORE[d].sky[1], .7); stage.ripple(2); ui.title(d, true, -1, game.hole > 1 ? `Back, from ${game.hole} worlds deep` : 'Back, and nobody noticed'); }
-  else if (k === 'self') { snd.play('note', 4); stage.ripple(.8); ui.say('That is you, from last time. You nod. You nod back.', 4.5); }
+  else if (k === 'hour') { snd.play('hour'); stage.shakeA = 1; ui.queue = []; ui.toastT = .01; ui.gapT = 0; ui.toast('The Hour is coming', save.seen.hourTold ? 'Let go and fall!' : 'You stayed slow for too long. Let go and fall fast to get away', save.seen.hourTold ? 1.8 : 3.4); save.seen.hourTold = 1; }
+  else if (k === 'escaped') { snd.play('fast'); ui.toast('You got away', '', 1.4); }
+  else if (k === 'caught') { snd.play('caught'); stage.hit = 1; stage.shakeA = 2.4; stage.spark('#3a0004', 1.1); ui.toast('The Hour caught you', 'You lost 2 seconds and all your breath', 2.4); }
+  else if (k === 'riftnear') { if (!save.seen.hole) { save.seen.hole = 1; ui.toast('See that hole?', 'There’s another world inside. Fall into it', 3.4); } }
+  else if (k === 'rift') { snd.world(d); snd.play('enter'); stage.spark(LORE[d].sky[1], .8); stage.ripple(2); stage.kick = 1.4; ui.title(d, true, -1, game.hole > 1 ? `Through, ${game.hole} worlds deep` : 'Through a rift'); if (game.hole === 1 && !save.seen.holeTold) { save.seen.holeTold = 1; ui.toast('There’s another hole', 'Fall in to go deeper, or miss it to go back', 2.6); } }
+  else if (k === 'loop') { save.seen.loop = 1; snd.play('back'); snd.play('note', 3 - d); stage.spark('#7fd0ff', .5); stage.ripple(1.6); stage.kick = 1.2; ui.toast(d ? 'Round again' : 'The door has closed', save.seen.loopTold ? '' : 'That’s you, a few seconds ago', save.seen.loopTold ? 1.3 : 3); save.seen.loopTold = 1; }
+  else if (k === 'back') { snd.world(d, game.w.mix); snd.play('back'); stage.spark(LORE[d].sky[1], .7); stage.ripple(2); ui.title(d, true, -1, game.hole > 1 ? `Back from ${game.hole} worlds deep` : 'Back where you were'); }
+  else if (k === 'self') { snd.play('note', 4); stage.ripple(.8); ui.say('That’s you, from your last fall.', 4.5); }
   else if (k === 'mote') snd.mote(moteN++);
   else if (k === 'note') snd.play('note', d);
   else if (k === 'sour') snd.play('sour');
-  else if (k === 'hit') { snd.play('hit'); stage.hit = 1; stage.shakeA = 1.6; stage.spark('#ff5a4a', .25); ui.toast(d === 'struck' ? 'Struck, and too fast to hold it' : d === 'burned' ? 'Too close' : `You hit ${d}`, 'It knocked the breath out of you', 1.6); }
+  else if (k === 'hit') { snd.play('hit'); stage.hit = 1; stage.shakeA = 1.6; stage.spark('#ff5a4a', .25); ui.toast(d === 'struck' ? 'You were too fast, and it hit you' : d === 'burned' ? 'Too close to the star' : `You hit ${d}`, 'You lost some breath', 1.6); }
   else if (k === 'graze') { snd.play('graze'); stage.kick = .5; }
-  else if (k === 'winded') { snd.play('winded'); ui.toast('Out of breath', 'Time runs until you get it back', 1.8); }
-  else if (k === 'rank') { snd.play('rank'); stage.ripple(1.6); stage.spark('#ffb52e', .3); stage.diver.dress(save.oaths, d); ui.el.rank.classList.remove('up'); void ui.el.rank.offsetWidth; ui.el.rank.classList.add('up'); ui.toast(`Rank ${d}`, d === TOP ? 'You can stop time completely' : `You can slow time to ${pace(RANKS[d])}`, 2.8); if (d === REWIND_RANK) { ui.toast('You can rewind', input.touch ? 'Tap Rewind to take back a few seconds' : 'Press R to take back a few seconds', 4); $('#b-rewind').hidden = false; } if (d === HASTE_RANK) ui.toast('You can hurry', input.touch ? 'Push the dial above 1x' : 'Hold F to fall at double speed', 4); keep(); }
-  else if (k === 'rewind') { snd.play('rewind'); if (!save.seen.echoTold) { save.seen.echoTold = 1; ui.toast('An echo', 'It will do again exactly what you just undid', 3.6); } }
+  else if (k === 'winded') { snd.play('winded'); ui.toast('Out of breath', 'You can’t slow down until it refills a bit', 1.8); }
+  else if (k === 'rank') { snd.play('rank'); stage.ripple(1.6); stage.spark('#ffb52e', .3); stage.diver.dress(save.oaths, d); ui.el.rank.classList.remove('up'); void ui.el.rank.offsetWidth; ui.el.rank.classList.add('up'); ui.toast(`Rank ${d}`, d === TOP ? 'You can stop time! Now you can land' : `You can slow time to ${pace(RANKS[d])}`, 2.8); if (d === REWIND_RANK) { ui.toast('You can rewind now', input.touch ? 'Tap Rewind to go back a few seconds' : 'Press R to go back a few seconds', 4); $('#b-rewind').hidden = false; } if (d === HASTE_RANK) ui.toast('You can speed up now', input.touch ? 'Push the dial above 1x' : 'Hold F to fall at double speed', 4); keep(); }
+  else if (k === 'rewind') { snd.play('rewind'); if (!save.seen.echoTold) { save.seen.echoTold = 1; ui.toast('That’s an echo of you', 'It repeats what you just did', 3.6); } }
   else if (k === 'norewind') ui.toast('Not enough breath to rewind', '', 1.4);
   else if (k === 'strike') { snd.play('strike'); stage.spark('#fff6d0', .8); stage.shakeA = 1.2; }
   else if (k === 'drum') { snd.play('drum', d.hits); stage.kick = 1; stage.shakeA = .5; stage.ripple(.8); }
   else if (k === 'audience') { body.classList.add('audience'); ui.hush(); snd.play('audience'); stage.ripple(2); input.clear(); setTimeout(() => { if (state === 'fall' && game.audience) ui.screen(ui.court(d, save), act); }, 1100); }
-  else if (k === 'ignored') { const n = d.need - game.favour; if (d.kin) ui.say(`${LORE[d.i].short} knows you, and lets you pass.`); else if (!game.short) ui.say(`${LORE[d.i].ignore} You were ${n === 1 ? 'one meeting' : n + ' meetings'} short.`, 5); }
-  else if (k === 'answered') { body.classList.remove('audience'); ui.clear(); snd.play(d.yes ? 'swear' : 'refuse'); stage.ripple(2); if (d.yes) { stage.spark(LORE[d.i].accent, .7); ui.toast(`Sworn to ${LORE[d.i].short}`, d.broken.length ? `Your oath to ${LORE[d.broken[0]].short} is broken` : LORE[d.i].boon, 3); } stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths, i => game.call(i)); snd.quiet = !!game.mods.mute; steady(); keep(); }
-  else if (k === 'ground') ui.toast(game.clock.floor >= 1 ? 'The ground' : 'The ground, and you cannot stop yet', game.clock.floor >= 1 ? 'Stop time just above it' : 'Meet the last of them before it arrives', 4);
+  else if (k === 'ignored') { const n = d.need - game.favour; if (d.kin) ui.say(`You already work for ${mid(d.i)}.`); else if (!game.short) ui.say(`Meet ${n === 1 ? 'one more person' : n + ' more people'} here next time and its ruler will offer you a deal.`, 5); }
+  else if (k === 'answered') { body.classList.remove('audience'); ui.clear(); snd.play(d.yes ? 'swear' : 'refuse'); stage.ripple(2); if (d.yes) { stage.spark(LORE[d.i].accent, .7); ui.toast(`You work for ${mid(d.i)} now`, d.broken.length ? `Your deal with ${mid(d.broken[0])} is off` : LORE[d.i].boon, 3); } stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths, i => game.call(i)); snd.quiet = !!game.mods.mute; steady(); keep(); }
+  else if (k === 'ground') ui.toast('Here comes the ground', game.clock.floor >= 1 ? 'Stop time just above it' : 'You can’t stop yet, so meet anyone you can', 4);
   else if (k === 'impact') { snd.play('impact'); stage.spark('#ffffff', 1.4); stage.shakeA = 3; dying = 1.1; state = 'dying'; body.classList.remove('falling'); ui.hush(); keep(); }
-  else if (k === 'landed') { snd.play('landed'); ui.hush(); state = 'standing'; standing = 0; body.classList.remove('falling'); keep(); setTimeout(() => { if (state === 'standing') ui.screen(ui.landed(game.ending, game.kind === 'blink'), act); }, 3200); }
+  else if (k === 'landed') { snd.play('landed'); ui.hush(); state = 'standing'; standing = 0; body.classList.remove('falling'); keep(); setTimeout(() => { if (state === 'standing') ui.screen(ui.landed(game.ending, game.kind === 'blink', save), act); }, 3200); }
 }
 function hover() {                                     // stopped, but still up in the air
-  if (game.i !== 12 || !game.ground || game.kind === 'first') return; const m = game.left * game.w.V; if (game.clock.p >= .999 && m >= STEP && !hovered) { hovered = true; ui.queue = []; ui.toastT = .01; ui.gapT = 0; ui.toast('Too high to step off', 'Ease up, drop a little, and stop again', 2.6); } else if (game.clock.p < .9) hovered = false;
+  if (game.i !== 12 || !game.ground || game.kind === 'first') return; const m = game.left * game.w.V; if (game.clock.p >= .999 && m >= STEP && !hovered) { hovered = true; ui.queue = []; ui.toastT = .01; ui.gapT = 0; ui.toast('Too high', 'Let go for a moment, then stop again lower down', 2.6); } else if (game.clock.p < .9) hovered = false;
 }
 let hovered = false;
 function steady() { game.clock.steady = !!save.opts.steady; }
@@ -83,7 +83,7 @@ function mute() { save.opts.sound = snd.toggle(); ui.sound(snd.on); keep(); }
 function pause() { paused = true; body.classList.add('paused'); input.clear(); ui.screen(ui.help(input.touch, save, true, game), act); wire(); }
 function wire() { for (const k of ['steady', 'calm']) { const e = $('#o-' + k); if (e) e.onchange = () => { save.opts[k] = e.checked; calmOpt(); if (state === 'fall') { game.setOaths(); steady(); } keep(); }; } }
 function home() { state = 'demo'; paused = false; body.classList.remove('falling', 'audience', 'calling', 'paused', 'pale'); ui.hush(); ui.oaths([]); snd.quiet = false; demo = new Game({ save: demoSave(), build: (i, o) => stage.build(i, o), resume: (w, next) => stage.resume(w, next), emit: (k, d) => { if (k === 'enter' || k === 'rift' || k === 'back') { snd.world(d); stage.spark(LORE[d].sky[1], .5); } if (k === 'audience') setTimeout(() => demo.answer(false), 50); if (k === 'impact' || k === 'landed') demo.start('fall', 0); } }); demo.start('fall', (Math.random() * 12) | 0); demo.T = 2; stage.diver.dress([], 6); ui.screen(ui.home(save, input.touch), act); }
-function fall(kind, from = 0, how = {}) { ui.clear(); state = 'fall'; paused = false; moteN = 0; body.classList.remove('audience', 'calling', 'paused'); body.classList.add('falling'); game.standing = 0; game.sitting = 0; ui.hush(); ui.fit(); stage.diver.dress(save.oaths, game.clock.rank); game.start(kind, from, how); steady(); stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths, i => game.call(i)); $('#b-rewind').hidden = game.rank < REWIND_RANK; coach = kind === 'first' ? 10 : save.met[0]?.some(Boolean) ? 5 : 0; coachT = 0; if (kind === 'first') { ui.toast('You are falling', input.touch ? 'Drag to drift' : 'Move the mouse, or WASD, to drift', 3.4); ui.toast('', '', .1); } }
+function fall(kind, from = 0, how = {}) { ui.clear(); state = 'fall'; paused = false; moteN = 0; body.classList.remove('audience', 'calling', 'paused'); body.classList.add('falling'); game.standing = 0; game.sitting = 0; ui.hush(); ui.fit(); stage.diver.dress(save.oaths, game.clock.rank); game.start(kind, from, how); steady(); stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths, i => game.call(i)); $('#b-rewind').hidden = game.rank < REWIND_RANK; coach = kind === 'first' ? 10 : save.met[0]?.some(Boolean) ? 5 : 0; coachT = 0; if (kind === 'first') { ui.toast('You’re falling', input.touch ? 'Drag to steer' : 'Steer with the mouse or WASD', 3.4); ui.toast('', '', .1); } }
 function act(a, v) {
   snd.wake(); snd.play('ui');
   if (a === 'fall') fall(save.first ? 'first' : 'fall', 0); else if (a === 'resume' || a === 'from') fall('fall', +v); else if (a === 'blink') fall('blink', 0); else if (a === 'collide') fall('fall', 0, { collide: true }); else if (a === 'endless') fall('fall', (Math.random() * 12) | 0, { endless: true, collide: Math.random() < .5 }); else if (a === 'strange') ui.screen(ui.strange(save), act); else if (a === 'well') { if (state !== 'demo') home(); ui.screen(ui.well(save), act); }
@@ -100,15 +100,15 @@ document.addEventListener('visibilitychange', () => { snd.setSuspended(document.
 function explain() {
   if (game.kind !== 'fall' || coach < 4 || game.stash || game.audience || ui.toastT > 0 || ui.queue.length) return; const f = game.focus, c = game.clock;
   if (f && !f.state && f.dy > -150 && f.dy < -20 && !save.seen['how-' + f.kind] && !(f.kind === 'duet' && game.rank < REWIND_RANK)) { save.seen['how-' + f.kind] = 1; ui.toast(...HOW[f.kind], 5); }
-  else if (!save.seen.breath && c.breath < c.cap * .45) { save.seen.breath = 1; ui.toast('Slowing time costs breath', 'It is the white bar beside the dial. Let go to refill it', 4.5); }
-  else if (!save.seen.streak && game.streak >= 2) { save.seen.streak = 1; ui.toast('Keep it going', 'Fill the dots without missing anyone', 3.5); }
+  else if (!save.seen.breath && c.breath < c.cap * .45) { save.seen.breath = 1; ui.toast('Slowing time uses breath', 'That’s the white bar next to the dial. Let go to refill it', 4.5); }
+  else if (!save.seen.streak && game.streak >= 2) { save.seen.streak = 1; ui.toast('Keep it going', 'Fill the dots without missing anyone for a bonus', 3.5); }
 }
 function teach(dt) {
   if (coach >= 5 || game.kind !== 'fall') return; coachT += dt; const c = game.clock, f = game.focus;
-  if (coach === 0 && coachT > 2.2) { ui.toast(input.touch ? 'Drag the dial down to slow time' : 'Hold Space, or the mouse button, to slow time', '', 60); coach = 1; }
+  if (coach === 0 && coachT > 2.2) { ui.toast(input.touch ? 'Drag the dial down to slow time' : 'Hold Space or the mouse button to slow time', '', 60); coach = 1; }
   else if (coach === 1 && c.p > .1) { ui.queue = []; ui.toastT = .01; ui.gapT = 0; coach = 2; coachT = 0; }
   else if (coach === 2 && f && f.dy > -120) { ui.toast(...(save.opts.steady ? ['Keep holding, and steer into the ring', 'Let go once it fills'] : ['Stop the needle on the coloured mark', 'Then stay inside the ring']), 7); coach = 3; coachT = 0; }
-  else if (coach === 4 && coachT > 1) { ui.toast('Let go to fall freely and get your breath back', '', 5); coach = 5; }
+  else if (coach === 4 && coachT > 1) { ui.toast('Let go to speed up and get your breath back', '', 5); coach = 5; }
 }
 
 // ---- the loop ----
