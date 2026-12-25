@@ -1,6 +1,6 @@
 import { View } from './view.js';
 import { Stage } from './stage.js';
-import { Game, blankSave, R } from './game.js';
+import { Game, blankSave, STEP } from './game.js';
 import { UI, pace } from './ui.js';
 import { Input } from './input.js';
 import { Sound } from './sound.js';
@@ -47,7 +47,7 @@ function on(k, d) {
   else if (k === 'landed') { snd.play('landed'); ui.hush(); state = 'standing'; standing = 0; body.classList.remove('falling'); keep(); setTimeout(() => { if (state === 'standing') ui.screen(ui.landed(game.ending, game.kind === 'blink'), act); }, 3200); }
 }
 function hover() {                                     // stopped, but still up in the air
-  if (game.i !== 12 || !game.ground || game.kind === 'first') return; const m = game.left * game.w.V; if (game.clock.p >= .999 && m >= 14 && !hovered) { hovered = true; ui.queue = []; ui.toastT = .01; ui.toast('Too high to step off', 'Ease up, drop a little, and stop again', 2.6); } else if (game.clock.p < .9) hovered = false;
+  if (game.i !== 12 || !game.ground || game.kind === 'first') return; const m = game.left * game.w.V; if (game.clock.p >= .999 && m >= STEP && !hovered) { hovered = true; ui.queue = []; ui.toastT = .01; ui.toast('Too high to step off', 'Ease up, drop a little, and stop again', 2.6); } else if (game.clock.p < .9) hovered = false;
 }
 let hovered = false;
 function steady() { if (save.opts.steady) game.mods.lock = 1; }
@@ -61,13 +61,14 @@ function mute() { save.opts.sound = snd.toggle(); ui.sound(snd.on); keep(); }
 function pause() { paused = true; input.clear(); ui.screen(ui.help(input.touch, save, true), act); wire(); }
 function wire() { for (const k of ['steady', 'calm']) { const e = $('#o-' + k); if (e) e.onchange = () => { save.opts[k] = e.checked; calmOpt(); if (state === 'fall') { game.setOaths(); steady(); } keep(); }; } }
 function home() { state = 'demo'; paused = false; body.classList.remove('falling', 'audience'); ui.hush(); ui.oaths([]); snd.quiet = false; demo = new Game({ save: demoSave(), build: (i, o) => stage.build(i, o), emit: (k, d) => { if (k === 'enter') { snd.world(d); stage.spark(LORE[d].sky[1], .5); } if (k === 'audience') setTimeout(() => demo.answer(false), 50); if (k === 'impact' || k === 'landed') demo.start('fall', 0); } }); demo.start('fall', (Math.random() * 12) | 0); demo.T = 2; stage.diver.dress([], 6); ui.screen(ui.home(save, input.touch), act); }
-function fall(kind, from = 0) { ui.clear(); state = 'fall'; paused = false; moteN = 0; body.classList.remove('audience'); body.classList.add('falling'); game.standing = 0; ui.hush(); ui.fit(); stage.diver.dress(save.oaths, game.clock.rank); game.start(kind, from); steady(); stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths); $('#b-rewind').hidden = game.rank < REWIND_RANK; coach = kind === 'first' ? 10 : save.met[0]?.some(Boolean) ? 5 : 0; coachT = 0; if (kind === 'first') { ui.toast('You are falling', input.touch ? 'Drag to drift' : 'Move the mouse, or WASD, to drift', 3.4); ui.toast('', '', .1); } }
+function fall(kind, from = 0) { ui.clear(); state = 'fall'; paused = false; moteN = 0; body.classList.remove('audience'); body.classList.add('falling'); game.standing = 0; game.sitting = 0; ui.hush(); ui.fit(); stage.diver.dress(save.oaths, game.clock.rank); game.start(kind, from); steady(); stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths); $('#b-rewind').hidden = game.rank < REWIND_RANK; coach = kind === 'first' ? 10 : save.met[0]?.some(Boolean) ? 5 : 0; coachT = 0; if (kind === 'first') { ui.toast('You are falling', input.touch ? 'Drag to drift' : 'Move the mouse, or WASD, to drift', 3.4); ui.toast('', '', .1); } }
 function act(a, v) {
   snd.wake(); snd.play('ui');
   if (a === 'fall') fall(save.first ? 'first' : 'fall', 0); else if (a === 'resume' || a === 'from') fall('fall', +v); else if (a === 'blink') fall('blink', 0); else if (a === 'well') { if (state !== 'demo') home(); ui.screen(ui.well(save), act); }
   else if (a === 'help') { ui.screen(ui.help(input.touch, save, false), act); wire(); } else if (a === 'home') home(); else if (a === 'quit') { keep(); home(); } else if (a === 'resume-now') { paused = false; ui.clear(); }
-  else if (a === 'swear' || a === 'refuse') game.answer(a === 'swear'); else if (a === 'sit' || a === 'leave') ui.screen(ui.after(a === 'sit', game.stats, save), act);
+  else if (a === 'swear' || a === 'refuse') game.answer(a === 'swear'); else if (a === 'sit' || a === 'leave') { if (a === 'sit') game.sitting = .001; ui.screen(ui.after(a === 'sit', game.stats, save), act); }
 }
+for (const b of document.querySelectorAll('#tools button')) b.addEventListener('click', () => b.blur());   // so Space goes back to being time
 $('#b-pause').onclick = () => { snd.wake(); if (state === 'fall' && !game.audience) paused ? act('resume-now') : pause(); }; $('#b-sound').onclick = () => { snd.wake(); mute(); }; $('#b-rewind').onclick = () => game.tryRewind();
 addEventListener('pointerdown', () => snd.wake()); addEventListener('keydown', () => snd.wake());
 
@@ -86,7 +87,7 @@ let last = 0; function loop(now) {
   if (state === 'fall' && !paused) { game.update(dt, input.read(stage.cam, game.pos.y)); teach(dt); hover(); const slow = game.clock.p > .06; if (slow !== wasSlow && game.rewind <= 0) { wasSlow = slow; snd.play(slow ? 'slow' : 'fast'); stage.ripple(slow ? 1 : .5); } if (state === 'fall') { ui.frame(game, stage.cam, dt, { depth: input.depth, touch: input.touch }); } }
   else if (state === 'demo') { const o = bot.drive(demo, dt); demo.update(dt, o); const w = 100 + 46 * clamp(demo.p, -.3, 1); ui.w += (w - ui.w) * (1 - Math.exp(-dt * 3)); document.documentElement.style.setProperty('--w', ui.w.toFixed(1)); }
   else if (state === 'dying') { dying -= dt; view.fx.uFade.value = clamp(1.2 - dying * 1.4, 0, 1); if (dying <= 0) { state = 'over'; ui.screen(ui.crash(game.stats, save, game.kind === 'first'), act); } }
-  else if (state === 'standing') { standing += dt; const s = game.standing = clamp(standing / 3, 0, 1), y0 = -game.w.len + 1.62; game.pos.y += (y0 - game.pos.y) * (1 - Math.exp(-dt * 1.7)); game.pos.x += (.6 - game.pos.x) * dt * .8 * s; game.pos.z += (-2 - game.pos.z) * dt * .8 * s; game.vel.x *= .95; game.vel.z *= .95; game.clock.p = 1; game.focus = null; game.w.update(game, dt, 0); }
+  else if (state === 'standing') { standing += dt; const s = game.standing = clamp(standing / 3, 0, 1), y0 = -game.w.len + 2.02; game.pos.y += (y0 - game.pos.y) * (1 - Math.exp(-dt * 1.7)); let tx = .6, tz = -2; if (game.sitting) { game.sitting = Math.min(1, game.sitting + dt * .55); tx = 3.62; tz = -7.95; } game.pos.x += (tx - game.pos.x) * dt * (game.sitting ? 1.8 : .8) * s; game.pos.z += (tz - game.pos.z) * dt * (game.sitting ? 1.8 : .8) * s; game.vel.x *= .95; game.vel.z *= .95; game.clock.p = 1; game.focus = null; game.w.update(game, dt, 0); }
   if (state !== 'dying' && state !== 'over') view.fx.uFade.value = 0;
   if (!(paused && state === 'fall')) stage.frame(g, dt);
   else stage.view.render(stage.scene);

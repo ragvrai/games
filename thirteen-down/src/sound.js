@@ -4,7 +4,7 @@ import { clamp, lerp } from './time.js';
 
 const hz = n => 440 * Math.pow(2, (n - 69) / 12);
 export class Sound {
-  constructor() { this.on = true; this.ready = false; this.step = 0; this.acc = 0; this.i = 0; this.bus = null; this.quiet = false; this.song = [0, 2, 4, 1, 3, 0, 5, 2]; this.vol = .8; }
+  constructor() { this.on = true; this.ready = false; this.step = 0; this.acc = 0; this.i = 0; this.bus = null; this.quiet = false; this.song = [0, 2, 4, 1, 3, 0, 5, 2]; this.vol = 1.4; }
   wake() {
     if (this.ready) { if (this.c.state === 'suspended') this.c.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; let c; try { c = this.c = new C(); } catch { return; } this.ready = true;
@@ -77,12 +77,12 @@ export class Sound {
     else if (k === 'enter') { this.hiss(t, { f: 160, to: 5200, d: 1.1, g: .3, q: .6, a: .3 }); this.tone(hz(this.m.root - 24), t, { d: 3, g: .35, ...B, wet: .9 }); ch([0, 4, 7], { d: 2.6, g: .06 }, .05); }
     else if (k === 'rank') { ch([0, 2, 4, 5, 7, 9], { d: 1.8, g: .09, type: 'triangle' }, .085); this.tone(hz(this.m.root - 24), t, { d: 2, g: .3, ...B }); }
     else if (k === 'rewind') { for (let i = 0; i < 9; i++) this.tone(260 + i * 90, t + i * .09, { to: 520 + i * 130, d: .08, g: .05, type: 'sawtooth', cut: 1800, ...B }); this.hiss(t, { f: 500, to: 4200, d: 1, g: .22, a: .5 }); }
-    else if (k === 'strike') { this.hiss(t, { f: 7000, to: 300, d: .45, g: .8, q: .3 }); this.hiss(t + .05, { f: 220, to: 50, d: 1.6, g: 1, q: .4 }); }
+    else if (k === 'strike') { this.hiss(t, { f: 7000, to: 300, d: .45, g: .8, q: .3 }); this.hiss(t + .05, { f: 220, to: 50, d: 1.6, g: .7, q: .4 }); }
     else if (k === 'drum') { this.tone(150, t, { to: 58, d: .4, g: .7, ...B }); this.hiss(t, { f: 1500, d: .08, g: .3 }); ch([d * 2, d * 2 + 4], { d: .5, g: .1, oct: 1 }); }
     else if (k === 'audience') { for (const n of [-24, -17, -12, -5]) this.tone(hz(this.m.root + n), t, { type: 'sawtooth', a: 1.4, d: 5, g: .07, cut: 500, wet: .9, ...B }); this.tone(44, t, { d: 3, g: .5, ...B }); }
     else if (k === 'swear') { this.tone(hz(this.m.root - 24), t, { d: 3, g: .5, ...B }); ch([0, 4, 7, 11, 14], { d: 3, g: .1, type: 'triangle' }, .12); this.hiss(t, { f: 90, d: .4, g: .8, q: .5 }); }
     else if (k === 'refuse') { ch([7, 4, 0], { d: 1.4, g: .08 }, .16); }
-    else if (k === 'impact') { this.tone(90, t, { to: 24, d: 2.2, g: 1, ...B }); this.hiss(t, { f: 1800, to: 60, d: 1.8, g: 1, q: .3 }); }
+    else if (k === 'impact') { this.tone(90, t, { to: 24, d: 2.2, g: .5, ...B }); this.hiss(t, { f: 1800, to: 60, d: 1.8, g: .5, q: .3 }); }
     else if (k === 'landed') { ch([0, 2, 4, 7, 9, 11], { d: 5, g: .08 }, .34); this.tone(hz(this.m.root - 12), t, { d: 6, g: .2, ...B, wet: 1 }); }
     else if (k === 'ui') this.tone(hz(76), t, { d: .09, g: .06, ...B });
   }

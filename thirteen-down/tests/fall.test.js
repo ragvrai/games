@@ -65,10 +65,20 @@ test('you only land by stopping just above the ground', () => {
   assert.equal(go(xpFor(TOP), m => m < 10 ? 1 : m < 40 ? .8 : null), 'landed'); assert.equal(go(xpFor(TOP), () => null), 'impact'); assert.equal(go(xpFor(TOP - 1), m => m < 40 ? 1 : null), 'impact');
 });
 
+test('a person with ordinary reactions can manage the landing', () => {
+  for (const lag of [.2, .35, .5]) { const g = newGame(save(9999)); g.start('fall', 12); g.T = 24; const q = []; let t = 0;
+    while (g.mode === 'fall' && t < 200) { const m = g.left * g.w.V, want = m < 26 ? 1 : m < 150 && g.clock.p < .42 ? 1 : 0; q.push(want); g.update(dt, { x: 0, z: 0, hold: q.length > lag / dt ? q.shift() : 0 }); t += dt; }
+    assert.equal(g.mode, 'landed', `with ${lag} s reactions`); }
+});
+
 test('rewinding goes back up the way you came and gives people a second chance', () => {
   const g = newGame(save(xpFor(6))); g.start('fall', 1); while (g.T < 6) { g.update(dt, { x: Math.sin(g.T * 3), z: 0 }); } const e = g.w.encs.find(e => e.state === -1); assert.ok(e, 'somebody was missed');
   while (g.T < e.Te + 1.4) g.update(dt, { x: Math.sin(g.T * 3), z: 0 }); const T0 = g.T, x0 = g.pos.x, b = g.clock.breath; assert.equal(g.tryRewind(), true); assert.ok(g.clock.breath < b); while (g.rewind > 0) g.update(dt, still);
   near(T0 - g.T, 2.6, .1); assert.notEqual(x0, g.pos.x); assert.equal(e.state, 0); assert.equal(newGame(save(0)).tryRewind(), false);
+});
+
+test('in Obverse the reflection you see is the one the gates want', () => {
+  const g = newGame(save(9999)); g.start('fall', 8); for (const e of g.w.encs.filter(e => e.kind === 'gate')) assert.equal(e.Te - 1.2 > g.w.flipT, e.both, e.name);
 });
 
 test('fealty: three at most, and never to rivals', () => {

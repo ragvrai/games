@@ -67,6 +67,7 @@ export class Diver {
     const down = look.stand ?? lerp(1.42, 1.0, calm);
     root.rotation.set(-down + this.lean * .45 + this.spin, 0, 0, 'YXZ'); root.rotation.y = -this.bank * .35; root.rotation.z = -this.bank * .75;
     pose(J, this.t, { calm, bank: this.bank, spread: 1 - .2 * Math.abs(this.bank), tuck: g.stun > 0 ? .8 : 0 });
+    if (look.stand !== undefined) { const s = 1 - look.stand, k = look.sit || 0; for (const q of ['L', 'R']) { const e = q === 'L' ? -1 : 1; J['arm' + q].rotation.set(lerp(J['arm' + q].rotation.x, .5 * k, s), 0, lerp(J['arm' + q].rotation.z, e * .16, s)); J['fore' + q].rotation.set(lerp(J['fore' + q].rotation.x, -.15 - 1 * k, s), 0, 0); J['leg' + q].rotation.set(lerp(J['leg' + q].rotation.x, 1.45 * k, s), 0, e * .07); J['shin' + q].rotation.set(lerp(J['shin' + q].rotation.x, -1.4 * k, s), 0, 0); } J.head.rotation.x *= 1 - s; root.position.y -= .2 * k; root.rotation.y = lerp(root.rotation.y, -.5, k); }
     // scarf, in real time, so it drifts when nothing else does
     const h = Math.min(dt, .033), up = lerp(6, 46, Math.min(1, look.tempo * look.flow)), neck = J.head.getWorldPosition(_a); neck.y += .1;
     this.pts[0].copy(neck);

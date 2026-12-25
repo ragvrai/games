@@ -6,13 +6,13 @@ import { KINDS, Meet } from './meet.js';
 import { WORLDS_BUILD } from './worlds/index.js';
 
 export class World {
-  constructor(i, { short = false, first = false, seed = (Math.random() * 1e9) | 0 } = {}) {
-    this.i = i; this.lore = LORE[i]; this.short = short; this.first = first; this.rng = rng(seed);
+  constructor(i, { short = false, first = false, met = {}, seed = (Math.random() * 1e9) | 0 } = {}) {
+    this.i = i; this.lore = LORE[i]; this.short = short; this.first = first; this.met = met; this.rng = rng(seed);
     this.dur = short ? FALL_SECONDS / 13 : FALL_SECONDS; this.V = short ? 110 : FALL; this.len = this.dur * this.V;
     this.group = this.root = new T.Group(); this.motes = []; this.obs = []; this.encs = []; this.ticks = []; this.env = makeEnv(this.lore);
     this.weather = { color: '#ffffff', size: .05, n: 500, alpha: .6, fall: 0, glow: 0, shape: 0 };
     const def = this.def = WORLDS_BUILD[i]; this.sovT = short ? 0 : this.dur * .865;
-    this.placeFolk(def); def.build(this);
+    this.placeFolk(def); this.flipT = this.short ? 1e9 : (this.encs[3].Te + this.encs[4].Te) / 2; def.build(this);
     this.sov = null; if (def.sovereign && !short) { const s = this.sov = def.sovereign(this) || null; if (s) { s.group.position.set(0, -this.len * .865, 0); this.group.add(s.group); } }
     this.encs.forEach(e => this.dressFolk(e)); this.trails(def.mote || {});
     this.obs.sort((a, b) => b.y - a.y);

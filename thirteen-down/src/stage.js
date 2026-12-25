@@ -65,11 +65,11 @@ export class Stage {
   spark(color, a) { this.flashC.set(...hex(color)); this.flash = Math.max(this.flash, a); }
   frame(g, dt) {
     const w = this.w; if (!w) return; const L = this.look, k5 = 1 - Math.exp(-dt * 5), tempo = g.tempo, p = g.audience ? 1 : clamp(g.p, -.15, 1);
-    L.p += (Math.max(0, p) - L.p) * k5; L.tempo += ((g.rewind > 0 ? 1.4 : tempo) - L.tempo) * (1 - Math.exp(-dt * 9)); L.flow += ((g.rewind > 0 ? -1 : g.flow) - L.flow) * k5; L.stand = g.standing ? lerp(1.0, 0, g.standing) : undefined;
+    L.p += (Math.max(0, p) - L.p) * k5; L.tempo += ((g.rewind > 0 ? 1.4 : tempo) - L.tempo) * (1 - Math.exp(-dt * 9)); L.flow += ((g.rewind > 0 ? -1 : g.flow) - L.flow) * k5; L.stand = g.standing ? lerp(1.0, 0, g.standing) : undefined; L.sit = smooth(.35, 1, g.sitting || 0);
     U.uReal.value += dt; U.uT.value = g.T; U.uTempo.value = L.tempo; U.uDial.value = L.p; U.uPlayer.value.set(g.pos.x, g.pos.y, g.pos.z);
     this.arrive = Math.min(1, this.arrive + dt * 1.3); U.uArrive.value = smooth(0, 1, this.arrive);
     this.diver.update(g, dt, L);
-    if (this.twin) { const t = this.twin; t.root.position.set(-g.pos.x, g.pos.y - 1.5, w.def.twin === 2 && g.T > 15 ? -g.pos.z : g.pos.z); t.root.rotation.copy(this.diver.rig.root.rotation); t.root.rotation.z *= -1; t.root.rotation.y *= -1; for (const j in t.J) t.J[j].rotation.copy(this.diver.rig.J[j].rotation); }
+    if (this.twin) { const t = this.twin; t.root.position.set(-g.pos.x, g.pos.y - 1.5, g.T > w.flipT ? -g.pos.z : g.pos.z); t.root.rotation.copy(this.diver.rig.root.rotation); t.root.rotation.z *= -1; t.root.rotation.y *= -1; for (const j in t.J) t.J[j].rotation.copy(this.diver.rig.J[j].rotation); }
     this.wm.uniforms.uStretch.value = Math.min(3.2, L.tempo * w.V * .022) * (this.wm.uniforms.uShape.value > 1.5 ? .25 : 1);
     // ---- camera: straight down at speed, level with the world when it slows ----
     this.aud += ((g.audience ? 1 : 0) - this.aud) * (1 - Math.exp(-dt * 2.2)); this.kick = Math.max(0, this.kick - dt * 2.5); this.shakeA = Math.max(0, this.shakeA - dt * 1.8);
@@ -77,7 +77,7 @@ export class Stage {
     const px = g.pos.x, py = g.pos.y, pz = g.pos.z, C = _a.set(px * .93, py + Math.sin(pitch) * dist + .6, pz * .95 + Math.cos(pitch) * dist);
     const T0 = _b.set(px * .97, py - Math.sin(pitch) * 9 + .4, pz * .97 - Math.cos(pitch) * 9);
     if (this.aud > .001 && w.sov) { const s = w.sov, a = smooth(0, 1, this.aud), e = this.view.r.domElement.width / this.view.r.domElement.height < .8 ? 1.9 : 1; _c.set(px + 6.4 / e, py - .6, pz + 11 * e); C.lerp(_c, a); _c.set(s.look[0], s.group.position.y + s.look[1] - 25, s.look[2]); T0.lerp(_c, a); }
-    if (g.standing) { const a = smooth(0, 1, g.standing); _c.set(px + 4, py + 1.6, pz + 9); C.lerp(_c, a); _c.set(px * .6, py + 3, pz - 12); T0.lerp(_c, a); }
+    if (g.standing) { const a = smooth(0, 1, g.standing); _c.set(px + 4, py + 1.6, pz + 9); C.lerp(_c, a); _c.set(px * .6, py + 3, pz - 12); T0.lerp(_c, a); if (g.sitting) { const b = smooth(0, 1, g.sitting); _c.set(px + 4.1, py + 1.8, pz + 8.2); C.lerp(_c, b); _c.set(px - 2.2, py + 2.2, pz - 8); T0.lerp(_c, b); } }
     this.cam.position.copy(C); this.cam.up.set(0, 1, 0); this.cam.lookAt(T0);
     const rush = clamp(L.tempo * w.V / 60, 0, 2.2), sh = (this.shakeA * .5 + rush * rush * .012) * (this.calm ? 0 : 1); const t = U.uReal.value;
     this.cam.position.x += Math.sin(t * 47) * sh * .5; this.cam.position.y += Math.sin(t * 39 + 2) * sh * .5; this.roll += (-g.vel.x * .0032 - this.roll) * k5; this.cam.rotateZ(this.roll + Math.sin(t * 31) * sh * .05);
@@ -91,7 +91,7 @@ export class Stage {
     // ---- screen ----
     const fx = this.view.fx; _a.set(px, py, pz).project(this.cam); fx.uD.value.set(_a.x * .5 + .5, _a.y * .5 + .5); _a.set(this.cam.position.x, this.cam.position.y - 300, this.cam.position.z).project(this.cam); fx.uC.value.set(clamp(_a.x * .5 + .5, -.2, 1.2), clamp(_a.y * .5 + .5, -.6, 1));
     this.rip += dt; this.hit = Math.max(0, this.hit - dt * 2.2); this.flash = Math.max(0, this.flash - dt * 1.7);
-    fx.uRip.value = this.rip; fx.uRipA.value = this.ripA * Math.max(0, 1 - this.rip * 1.1); fx.uRush.value = this.calm ? 0 : clamp(L.tempo * L.tempo * w.V / 60, 0, 2) * (1 - this.aud); fx.uSlow.value = smooth(.1, .9, L.p) * (1 - this.aud * .6);
+    fx.uRip.value = this.rip; fx.uRipA.value = this.ripA * Math.max(0, 1 - this.rip * 1.1); fx.uRush.value = this.calm ? 0 : clamp(L.tempo * L.tempo * w.V / 60, 0, 2) * (1 - this.aud); fx.uSlow.value = smooth(.1, .9, L.p) * (1 - this.aud * .6) * (g.standing ? .2 : 1);
     fx.uHit.value = this.hit; fx.uBack.value += ((g.rewind > 0 ? 1 : 0) - fx.uBack.value) * (1 - Math.exp(-dt * 14)); fx.uFlash.value.set(this.flashC.r, this.flashC.g, this.flashC.b, Math.min(.95, this.flash));
     this.view.render(this.scene);
   }

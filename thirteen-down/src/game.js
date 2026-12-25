@@ -4,6 +4,7 @@ import { Clock, FALL_SECONDS, WORLDS, V, TOP, clamp, HASTE, REWIND_RANK, HASTE_R
 import { LORE, modsOf, swear } from './lore.js';
 
 export const R = 31;                       // how far from the middle you can steer
+export const STEP = 36;                     // stop within this many metres of the ground and you can step off
 export const FAVOUR = 3;                   // meetings needed before a sovereign looks up
 export const blankSave = () => ({ v: 1, xp: 0, reached: 0, met: {}, oaths: [], spurned: [], first: true, falls: 0, landings: 0, blinks: 0, ends: [] });
 
@@ -24,7 +25,7 @@ export class Game {
   }
   setOaths() { this.mods = modsOf(this.save.oaths); this.clock.mods = this.mods; this.clock.refresh(); }
   enter(i) {
-    this.i = i; this.w = this.build(i, { short: this.short, first: this.kind === 'first' }); this.T = 0; this.flow = 1; this.rewind = 0; this.stun = 0; this.safe = 0; this.swapT = 0; this.focus = null;
+    this.i = i; this.w = this.build(i, { short: this.short, first: this.kind === 'first', met: this.save.met }); this.T = 0; this.flow = 1; this.rewind = 0; this.stun = 0; this.safe = 0; this.swapT = 0; this.focus = null;
     this.audience = false; this.askedT = false; this.favour = 0; this.ground = false; this.rewound = 0;
     this.clock.shake = this.w.shake || 0; this.pos.y = 0; this.history.fill(NaN); this.maxT = 0;
     if (!this.short && i > this.save.reached) this.save.reached = i;
@@ -110,8 +111,8 @@ export class Game {
       if (this.favour >= need && !this.save.oaths.includes(this.i)) { this.audience = true; this.emit('audience', this.i); }
       else this.emit('ignored', { i: this.i, need, kin: this.save.oaths.includes(this.i) }); }
     if (this.i === WORLDS - 1) {
-      if (!this.ground && this.left < w.dur * .2) { this.ground = true; this.emit('ground'); }
-      if (this.left * w.V < 14 && c.now <= .0005 && this.rewind <= 0) { this.end('landed'); return; }
+      if (!this.ground && this.left < w.dur * .2) { this.ground = true; c.eager = 1.6; this.emit('ground'); }
+      if (this.left * w.V < STEP && c.now <= .0005 && this.rewind <= 0) { this.end('landed'); return; }
     }
     if (this.T >= w.dur - 1e-6) { if (this.i < WORLDS - 1) this.enter(this.i + 1); else this.end('impact'); }
   }

@@ -6,7 +6,7 @@ const IRID = `c=mix(c,.55+.45*cos(6.28318*(dot(N,V)*1.1+vW.y*.01+vec3(0.,.33,.67
 const iris = (k = 1) => IRID.replace('IK', k.toFixed(2));
 const MIRROR = `vec3 rd=reflect(-V,N); float bd=fbm(rd.xz*3.+rd.y*2.+vec2(uT*.05,0.)); col=mix(vec3(.72,.80,.90),vec3(1.),smoothstep(.25,.7,bd)); col=mix(col,vec3(.12,.14,.2),smoothstep(.62,.66,fract(rd.y*3.+bd))*.35);`;
 export default {
-  twin: 2, fog: .0044,
+  twin: true, fog: .0044,
   weather: { color: '#9fb4d0', size: .05, n: 460, alpha: .7, shape: 1 }, mote: { color: '#ff5fa8' },
   deco: { decl: `float fac(vec2 p){vec2 q=vec2(p.x+p.y*.577,p.y*1.155);vec2 i=floor(q),f=fract(q);float t=step(f.y,f.x);return h21(i*2.+t);}`, body: `
     float dn=smoothstep(-.1,.5,-d.y); float z;ZOOM(z,fac,.05) c*=mix(1.,.90+.20*z,dn); vec2 g=d.xz/max(-d.y,.1); c=mix(c,c*(.55+.55*cos(6.28318*(z*1.2+length(g)*.4+vec3(0.,.33,.67)))*.5+.5),.13*dn);

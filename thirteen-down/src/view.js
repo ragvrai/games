@@ -42,7 +42,7 @@ void main(){
     addEventListener('resize', () => this.size());
   }
   size() {
-    const w = innerWidth || 640, h = innerHeight || 360, k = this.scale * this.quality;
+    const w = innerWidth || 640, h = innerHeight || 360, k = Math.min(this.scale, Math.sqrt(3.4e6 / (w * h))) * this.quality;   // never more than about 3.4 million pixels
     this.r.setPixelRatio(1); this.r.setSize(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)), false);
     const W = this.r.domElement.width, H = this.r.domElement.height, type = T.HalfFloatType;
     this.rt?.dispose(); this.mips?.forEach(m => m.dispose()); this.ups?.forEach(m => m.dispose());

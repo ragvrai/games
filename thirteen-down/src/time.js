@@ -38,7 +38,7 @@ export class Clock {
   // input: hold (0..1 how hard), haste (bool), want (absolute dial position or null), band {p, hw} of whoever is near
   step(dt, { hold = 0, haste = false, want = null, band = null, held = false } = {}) {
     this.age += dt;
-    const slow = this.mods.dial || 1, floor = this.floor;
+    const slow = (this.mods.dial || 1) * (this.eager || 1), floor = this.floor;
     let goal = 0, rate = 1.15;
     if (want !== null) { goal = clamp(want, this.canHaste ? HASTE : 0, floor); rate = 2.6; }
     else if (hold > 0) { goal = floor * hold; rate = 0.62; }
