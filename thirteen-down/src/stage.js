@@ -26,9 +26,16 @@ export class Stage {
     // twelve hands, closing
     const hk = kit(); hk.add('poly', [[[0, 0], [2.6, 8], [1.1, 40], [1.9, 120], [-1.9, 120], [-1.1, 40], [-2.6, 8]], 1.1, .2], { c: '#0c0508' }).add('poly', [[[0, 1.4], [1.1, 8], [.35, 38], [-.35, 38], [-1.1, 8]], 1.6], { c: '#ff2a1a', g: 1 }).add('torus', [3, .5, 8, 26], { c: '#0c0508', p: [0, 50, 0] }); const hg = hk.build(), hm = mat(ge, {}); this.hands = Array.from({ length: 12 }, () => { const h = mesh(hg, hm); h.visible = false; h.frustumCulled = false; this.scene.add(h); return h; });
   }
+  // Whoever you serve, wherever you are: up from below, and gone again.
+  summon(g, dt) {
+    const q = g.calling; if (q && this.guestOf !== q) { this.dismiss(); this.guestOf = q; const w = this.w, s = WORLDS_BUILD[q.i].sovereign(w); s.group.traverse(o => { if (o.material?.uniforms?.uSov) o.material.uniforms.uSov.value = 1; }); this.guest = s; w.group.add(s.group); }
+    const s = this.guest; if (!s) { U.uPart.value = 0; return; } const up = q ? smooth(0, .75, q.t) : 1; if (!q && this.aud < .04) { this.dismiss(); return; }
+    s.group.position.set(g.pos.x, g.pos.y - (1 - up) * 190 - (q ? 0 : (1 - this.aud) * 60), g.pos.z); s.look0 ||= [...s.look]; s.look = [s.look0[0] + g.pos.x, s.look0[1] + (1 - up) * 150, s.look0[2] + g.pos.z]; s.update?.(g, dt); U.uPart.value = Math.min(1, this.aud * 1.15);
+  }
+  dismiss() { const s = this.guest; if (!s) return; s.group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); s.group.removeFromParent(); this.guest = null; U.uPart.value = 0; }
   strange(g, dt) {
     const w = this.w, y = g.pos.y, put = (r, p, a, face) => { r.on = (r.on || 0) + ((p ? a : 0) - (r.on || 0)) * (1 - Math.exp(-dt * 9)); r.root.visible = r.on > .02; r.m.uniforms.uG.value = r.on; if (!p) return; const vx = clamp((p.x - r.x) / Math.max(dt, .001) / 26, -1, 1); r.x = p.x; r.z = p.z; r.root.position.set(p.x, y - face, p.z); r.root.rotation.set(-1.25, 0, 0); r.b = (r.b || 0) + (vx - (r.b || 0)) * .12; r.root.rotation.z = -r.b * .75; pose(r.J, g.T * 4 + face, { calm: .3, bank: r.b }); };
-    for (let k = 0; k < 3; k++) { const e = g.echoes[k]; put(this.ghosts[k], g.rewind > 0 || !e ? null : e.at(g.T), .8, .2 + k * .1); }
+    for (let k = 0; k < 3; k++) { const e = g.echoes[k]; put(this.ghosts[k], g.rewind > 0 || !e ? null : e.at(g.T), g.calling ? 0 : .8, .2 + k * .1); }
     const ps = g.past && g.rewind <= 0 && !g.audience && g.kind === 'fall' && !g.pastMet ? g.pastAt(g.T) : null; put(this.ghosts[3], ps, .5, .6);
     const rf = w.rift, d = rf ? y - rf.y : 0, on = rf && !rf.used && d > -12 && d < 420 && !g.stash; this.riftDisc.visible = this.riftRim.visible = !!on; if (on) { const u = this.riftDisc.material.uniforms; u.uOpen.value = smooth(400, 260, d); u.uR.value = rf.r; this.riftRim.scale.setScalar(smooth(400, 300, d) + .001); }
     const h = g.hunt; this.dread = (this.dread || 0) + ((h ? 1 - smooth(8, 100, h.h) * .75 : 0) - (this.dread || 0)) * (1 - Math.exp(-dt * 4)); if (h) this.hh = h.h; else this.hh = (this.hh ?? 120) + dt * 90;
@@ -48,11 +55,12 @@ export class Stage {
     this.view.r.compile(this.scene, this.cam);
   }
   build(i, o) {
-    const w = new World(i, o), old = this.w; if (old) { if (o.hold) old.group.removeFromParent(); else old.dispose(); } if (!o.hold && this.kept2) { this.kept2.dispose(); this.kept2 = null; } if (o.hold) this.kept2 = old; this.show(w, !!old, o.back ?? i + 1); return w;
+    const w = new World(i, o), old = this.w; if (old) { if (o.hold) old.group.removeFromParent(); else old.dispose(); } if (!o.hold && this.kept2) { this.kept2.dispose(); this.kept2 = null; } if (o.hold) this.kept2 = old; this.show(w, !!old, o.back ?? o.next ?? i + 1); return w;
   }
   // Coming back out of a rift: the world was only set aside.
   resume(w) { this.kept2 = null; const old = this.w; if (old && old !== w) old.dispose(); this.show(w, true); }
   show(w, soft, next = w.i + 1) {
+    this.dismiss();
     const i = w.i; this.w = w; this.scene.add(w.group);
     this.dome.material = this.domes[i]; this.portal.material = this.gates[next] || this.gates[0]; this.portal.position.y = -w.len; this.hasNext = next < this.gates.length;
     this.diver.wear(w.env); this.setWeather({ ...w.weather, ...(w.def.weather || {}) }, w.env); this.arrive = soft ? .1 : 1; this.riftDisc.visible = false; if (w.rift) { this.riftDisc.material = this.gates[w.rift.to]; this.riftDisc.position.set(w.rift.x, w.rift.y, w.rift.z); this.riftRim.position.copy(this.riftDisc.position); } this.riftRim.visible = false;
@@ -86,7 +94,7 @@ export class Stage {
   ripple(a = 1) { this.rip = 0; this.ripA = a; }
   spark(color, a) { this.flashC.set(...hex(color)); this.flash = Math.max(this.flash, a); }
   frame(g, dt) {
-    const w = this.w; if (!w) return; const L = this.look, k5 = 1 - Math.exp(-dt * 5), tempo = g.tempo, p = g.audience ? 1 : clamp(g.p, -.15, 1);
+    const w = this.w; if (!w) return; const L = this.look, k5 = 1 - Math.exp(-dt * 5), tempo = g.tempo, p = g.audience || g.calling ? 1 : clamp(g.p, -.15, 1);
     L.p += (Math.max(0, p) - L.p) * k5; L.tempo += ((g.rewind > 0 ? 1.4 : tempo) - L.tempo) * (1 - Math.exp(-dt * 9)); L.flow += ((g.rewind > 0 ? -1 : g.flow) - L.flow) * k5; L.stand = g.standing ? lerp(1.0, 0, g.standing) : undefined; L.sit = smooth(.35, 1, g.sitting || 0);
     U.uReal.value += dt; U.uT.value = g.T; U.uTempo.value = L.tempo; U.uDial.value = L.p; U.uPlayer.value.set(g.pos.x, g.pos.y, g.pos.z);
     this.arrive = Math.min(1, this.arrive + dt * 1.3); U.uArrive.value = smooth(0, 1, this.arrive);
@@ -94,21 +102,21 @@ export class Stage {
     if (this.twin) { const t = this.twin; t.root.position.set(-g.pos.x, g.pos.y - 1.5, g.T > w.flipT ? -g.pos.z : g.pos.z); t.root.rotation.copy(this.diver.rig.root.rotation); t.root.rotation.z *= -1; t.root.rotation.y *= -1; for (const j in t.J) t.J[j].rotation.copy(this.diver.rig.J[j].rotation); }
     this.wm.uniforms.uStretch.value = Math.min(3.2, L.tempo * w.V * .022) * (this.wm.uniforms.uShape.value > 1.5 ? .25 : 1);
     // ---- camera: straight down at speed, level with the world when it slows ----
-    this.aud += ((g.audience ? 1 : 0) - this.aud) * (1 - Math.exp(-dt * 2.2)); this.kick = Math.max(0, this.kick - dt * 2.5); this.shakeA = Math.max(0, this.shakeA - dt * 1.8);
+    this.aud += ((g.audience || g.calling ? 1 : 0) - this.aud) * (1 - Math.exp(-dt * (this.guest ? 5 : 2.2))); this.summon(g, dt); this.kick = Math.max(0, this.kick - dt * 2.5); this.shakeA = Math.max(0, this.shakeA - dt * 1.8);
     const slow = smooth(0, .8, L.p), tall = this.cam.aspect < .8 ? 1 : 0, pitch = lerp(1.14, .74, slow) + (g.fov || 0), dist = lerp(10.5, 8.6, slow) + tall * 4 + (w.def.twin ? 5 + tall * 7 : 0) + this.wide;
     const px = g.pos.x, py = g.pos.y, pz = g.pos.z, fx0 = w.def.twin ? .22 : .94, C = _a.set(px * fx0, py + Math.sin(pitch) * dist + .6, pz * fx0 + Math.cos(pitch) * dist);
     const T0 = _b.set(px * (fx0 + .03), py - Math.sin(pitch) * 9 + .4, pz * (fx0 + .03) - Math.cos(pitch) * 9);
-    if (this.aud > .001 && w.sov) { const s = w.sov, a = smooth(0, 1, this.aud), e = this.view.r.domElement.width / this.view.r.domElement.height < .8 ? 1.9 : 1; _c.set(px + 6.4 / e, py - .6, pz + 11 * e); C.lerp(_c, a); _c.set(s.look[0], s.group.position.y + s.look[1] - 25, s.look[2]); T0.lerp(_c, a); }
+    if (this.aud > .001 && (this.guest || w.sov)) { const s = this.guest || w.sov, a = smooth(0, 1, this.aud), e = this.view.r.domElement.width / this.view.r.domElement.height < .8 ? 1.9 : 1; _c.set(px + 6.4 / e, py - .6, pz + 11 * e); C.lerp(_c, a); _c.set(s.look[0], s.group.position.y + s.look[1] - (this.guest ? 3 : 25), s.look[2]); T0.lerp(_c, a); }
     if (g.standing) { const a = smooth(0, 1, g.standing); _c.set(px + 4, py + 1.6, pz + 9); C.lerp(_c, a); _c.set(px * .6, py + 3, pz - 12); T0.lerp(_c, a); if (g.sitting) { const b = smooth(0, 1, g.sitting); _c.set(px + 4.1, py + 1.8, pz + 8.2); C.lerp(_c, b); _c.set(px - 2.2, py + 2.2, pz - 8); T0.lerp(_c, b); } }
     this.cam.position.copy(C); this.cam.up.set(0, 1, 0); this.cam.lookAt(T0);
     const rush = clamp(L.tempo * w.V / 60, 0, 2.2), sh = (this.shakeA * .5 + rush * rush * .012) * (this.calm ? 0 : 1); const t = U.uReal.value;
-    this.cam.position.x += Math.sin(t * 47) * sh * .5; this.cam.position.y += Math.sin(t * 39 + 2) * sh * .5; this.roll += (-g.vel.x * .0032 - this.roll) * k5; this.cam.rotateZ(this.roll + Math.sin(t * 31) * sh * .05);
+    this.cam.position.x += Math.sin(t * 47) * sh * .5; this.cam.position.y += Math.sin(t * 39 + 2) * sh * .5; this.roll += (-g.vel.x * .0032 - this.roll) * k5; const tn = w.turn && !this.calm && !g.audience && !g.calling && !g.stash && !g.standing && g.T > w.turn.T0 && g.T < w.turn.T1 ? w.turn.a : 0; this.turnV = (this.turnV || 0) + ((tn - (this.turned || 0)) * 9 - (this.turnV || 0) * 5.2) * dt; this.turned = (this.turned || 0) + this.turnV * dt; this.cam.rotateZ(this.turned + this.roll + Math.sin(t * 31) * sh * .05);
     this.cam.fov = this.view.fov + (rush - 1) * 5 * (this.calm ? 0 : 1) + this.kick * 9; this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
     // ---- portal ----
     const left = w.len + py; this.portal.visible = this.hasNext && left < 620; if (this.portal.visible) { const u = this.portal.material.uniforms, span = w.short ? 200 : 520; u.uOpen.value = smooth(span, span * .25, left); u.uR.value = lerp(30, 120, smooth(260, 10, left)); }
     // ---- the ring ----
-    const f = g.audience || g.rewind > 0 ? null : g.focus, u = this.rm.uniforms; let on = 0;
-    if (f) { const m = f.kind === 'gate' ? f.at : f.mark, near = smooth(-230, -120, f.mark.y - py) * smooth(26, 14, f.mark.y - py); on = f.kind === 'gate' ? near * .4 : near; this.ring.position.set(m.x, m.y, m.z); const rad = f.kind === 'gate' ? 1 : f.rad * ({ meet: .72, wind: .6 }[f.kind] || 1); this.ring.scale.setScalar(rad / .9); u.uProg.value = f.progress; u.uIn.value += ((f.held || (f.blind && f.near(g) < f.rad) ? 1 : 0) - u.uIn.value) * (1 - Math.exp(-dt * 12)); u.uCol.value.set(...hex(LORE[w.i].accent)); u.uW.value = clamp(.02 + Math.max(0, py - f.mark.y) * .0004, .02, .07); }
+    const f = g.audience || g.calling || g.rewind > 0 ? null : g.focus, u = this.rm.uniforms; let on = 0;
+    if (f) { const m = f.kind === 'gate' ? f.at : f.mark, near = smooth(-230, -120, f.mark.y - py) * smooth(26, 14, f.mark.y - py); on = f.kind === 'gate' ? near * .4 : near; this.ring.position.set(m.x, m.y, m.z); const rad = f.kind === 'gate' ? 1 : f.rad * ({ meet: .72, wind: .6 }[f.kind] || 1); this.rs = (this.rs || 1) + (g.reach - (this.rs || 1)) * (1 - Math.exp(-dt * 6)); this.ring.scale.setScalar(rad * this.rs / .9); u.uProg.value = f.progress; u.uIn.value += ((f.held || (f.blind && f.near(g) < f.rad) ? 1 : 0) - u.uIn.value) * (1 - Math.exp(-dt * 12)); u.uCol.value.set(...hex(LORE[w.i].accent)); u.uW.value = clamp(.02 + Math.max(0, py - f.mark.y) * .0004, .02, .07); }
     u.uA.value += (on - u.uA.value) * (1 - Math.exp(-dt * 10)); this.ring.visible = u.uA.value > .01;
     // ---- screen ----
     const fx = this.view.fx; _a.set(px, py, pz).project(this.cam); fx.uD.value.set(_a.x * .5 + .5, _a.y * .5 + .5); _a.set(this.cam.position.x, this.cam.position.y - 300, this.cam.position.z).project(this.cam); fx.uC.value.set(clamp(_a.x * .5 + .5, -.2, 1.2), clamp(_a.y * .5 + .5, -.6, 1));

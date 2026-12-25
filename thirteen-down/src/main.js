@@ -1,11 +1,11 @@
 import { View } from './view.js';
 import { Stage } from './stage.js';
-import { Game, blankSave, convert, STEP, STREAK } from './game.js';
+import { Game, blankSave, convert, STEP } from './game.js';
 import { UI, pace } from './ui.js';
 import { Input } from './input.js';
 import { Sound } from './sound.js';
 import { Bot } from './bot.js';
-import { LORE } from './lore.js';
+import { LORE, CALLS } from './lore.js';
 import { RANKS, TOP, REWIND_RANK, HASTE_RANK, clamp } from './time.js';
 
 const KEY = 'thirteen-down', $ = s => document.querySelector(s), body = document.body;
@@ -26,10 +26,16 @@ const calmOpt = () => { stage.calm = save.opts.calm; };
 // ---- what happens when things happen ----
 function on(k, d) {
   if (state !== 'fall') return;
-  if (k === 'enter') { ui.title(d, game.short, game.w.mix); snd.world(d, game.w.mix); ui.streak(game.streak); if (d !== game.stats.from || game.stats.real > .1) { snd.play('enter'); stage.spark(LORE[d].sky[1], .55); stage.ripple(1.2); } snd.quiet = !!game.mods.mute; keep(); }
+  if (k === 'enter') { ui.title(d, game.short, game.w.mix); snd.world(d, game.w.mix); ui.streak(game.streak, game.need); if (d !== game.stats.from || game.stats.real > .1) { snd.play('enter'); stage.spark(LORE[d].sky[1], .55); stage.ripple(1.2); } snd.quiet = !!game.mods.mute; keep(); }
   else if (k === 'met') { snd.play('met'); stage.ripple(1); stage.kick = 1; stage.spark(LORE[game.i].accent, .16); if (d.line !== '.') ui.say(d.line, 5.5); else ui.say('It looks at you. It was never not looking.', 5); if (coach < 4) coach = 4; }
-  else if (k === 'streak') ui.streak(d);
-  else if (k === 'vertigo') { ui.streak(STREAK); snd.play('vertigo'); stage.ripple(2); stage.kick = 1.6; ui.toast('Vertigo', 'Time is free. Everything counts double', 2.6); }
+  else if (k === 'streak') ui.streak(d, game.need);
+  else if (k === 'vertigo') { ui.streak(4); snd.play('vertigo'); stage.ripple(2); stage.kick = 1.6; ui.toast('Vertigo', 'Time is free. Everything counts double', 2.6); }
+  else if (k === 'call') { snd.play('call'); ui.hush(); body.classList.add('calling'); stage.shakeA = 1.4; stage.ripple(2); ui.toast(LORE[d].short, CALLS[d][0], 1.5); }
+  else if (k === 'called') { snd.play('called'); body.classList.remove('calling'); stage.spark(LORE[d].accent, .75); stage.ripple(2); stage.kick = 1.4; stage.shakeA = 1; ui.toast(CALLS[d][1], '', 2.6); }
+  else if (k === 'gathered') stage.kick = 1;
+  else if (k === 'shield') { snd.play('drum', 1); stage.kick = 1; ui.toast('Blocked', d ? `${d} left` : 'That was the last', 1.2); }
+  else if (k === 'turn') { if (stage.calm) return; snd.play('turn'); if (!save.seen.turn) { save.seen.turn = 1; ui.toast('Down has changed its mind', 'Up on the screen is still up for you', 3.4); } }
+  else if (k === 'taken') { snd.play('caught'); snd.play('impact'); stage.spark('#1a0002', 1.4); dying = 1.1; state = 'dying'; body.classList.remove('falling'); ui.hush(); keep(); }
   else if (k === 'hour') { snd.play('hour'); stage.shakeA = 1; ui.queue = []; ui.toastT = .01; ui.toast('The Hour has noticed you', save.seen.hour ? 'Let go. Fall' : 'It wants back the time you took. Let go of time and outfall it', save.seen.hour ? 1.8 : 3.4); save.seen.hour = 1; }
   else if (k === 'escaped') { snd.play('fast'); ui.toast('You outfell it', '', 1.4); }
   else if (k === 'caught') { snd.play('caught'); stage.hit = 1; stage.shakeA = 2.4; stage.spark('#3a0004', 1.1); ui.toast('The Hour took two seconds', 'They were yours', 2.4); }
@@ -50,7 +56,7 @@ function on(k, d) {
   else if (k === 'drum') { snd.play('drum', d.hits); stage.kick = 1; stage.shakeA = .5; stage.ripple(.8); }
   else if (k === 'audience') { body.classList.add('audience'); ui.hush(); snd.play('audience'); stage.ripple(2); input.clear(); setTimeout(() => { if (state === 'fall' && game.audience) ui.screen(ui.court(d, save), act); }, 1100); }
   else if (k === 'ignored') { const n = d.need - game.favour; if (d.kin) ui.say(`${LORE[d.i].short} knows you, and lets you pass.`); else if (!game.short) ui.say(`${LORE[d.i].ignore} Meet ${n === 1 ? 'one more' : n + ' more'} here to be noticed.`, 5); }
-  else if (k === 'answered') { body.classList.remove('audience'); ui.clear(); snd.play(d.yes ? 'swear' : 'refuse'); stage.ripple(2); if (d.yes) { stage.spark(LORE[d.i].accent, .7); ui.toast(`Sworn to ${LORE[d.i].short}`, d.broken.length ? `Your oath to ${LORE[d.broken[0]].short} is broken` : LORE[d.i].boon, 3); } stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths); snd.quiet = !!game.mods.mute; steady(); keep(); }
+  else if (k === 'answered') { body.classList.remove('audience'); ui.clear(); snd.play(d.yes ? 'swear' : 'refuse'); stage.ripple(2); if (d.yes) { stage.spark(LORE[d.i].accent, .7); ui.toast(`Sworn to ${LORE[d.i].short}`, d.broken.length ? `Your oath to ${LORE[d.broken[0]].short} is broken` : LORE[d.i].boon, 3); } stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths, i => game.call(i)); snd.quiet = !!game.mods.mute; steady(); keep(); }
   else if (k === 'ground') ui.toast(game.clock.floor >= 1 ? 'The ground' : 'The ground, and you cannot stop yet', game.clock.floor >= 1 ? 'Stop time just above it' : 'Meet the last of them before it arrives', 4);
   else if (k === 'impact') { snd.play('impact'); stage.spark('#ffffff', 1.4); stage.shakeA = 3; dying = 1.1; state = 'dying'; body.classList.remove('falling'); ui.hush(); keep(); }
   else if (k === 'landed') { snd.play('landed'); ui.hush(); state = 'standing'; standing = 0; body.classList.remove('falling'); keep(); setTimeout(() => { if (state === 'standing') ui.screen(ui.landed(game.ending, game.kind === 'blink'), act); }, 3200); }
@@ -63,17 +69,17 @@ function steady() { if (save.opts.steady) game.mods.lock = 1; }
 
 // ---- moving between screens ----
 const input = new Input($('#c'), {
-  active: () => state === 'fall' && !paused && !game.audience, rewind: () => game.tryRewind(), pause: () => { if (state === 'fall' && !game.audience) paused ? act('resume-now') : pause(); }, mute: () => mute(), blur: () => { if (state === 'fall' && !paused && !game.audience) pause(); },
+  active: () => state === 'fall' && !paused && !game.audience, rewind: () => game.tryRewind(), pause: () => { if (state === 'fall' && !game.audience) paused ? act('resume-now') : pause(); }, mute: () => mute(), call: k => { const i = save.oaths[k]; if (i !== undefined) game.call(i); }, blur: () => { if (state === 'fall' && !paused && !game.audience) pause(); },
   dialBox: () => { const r = $('#dial').getBoundingClientRect(); return { left: r.left, top: r.top + 12, height: r.height - 24 }; }, depth: () => {}, confirm: () => { const b = document.activeElement?.closest?.('#screen button') || $('#screen [data-focus]'); b?.click(); } });
 if (input.touch) body.classList.add('touch');
 function mute() { save.opts.sound = snd.toggle(); ui.sound(snd.on); keep(); }
 function pause() { paused = true; input.clear(); ui.screen(ui.help(input.touch, save, true), act); wire(); }
 function wire() { for (const k of ['steady', 'calm']) { const e = $('#o-' + k); if (e) e.onchange = () => { save.opts[k] = e.checked; calmOpt(); if (state === 'fall') { game.setOaths(); steady(); } keep(); }; } }
-function home() { state = 'demo'; paused = false; body.classList.remove('falling', 'audience'); ui.hush(); ui.oaths([]); snd.quiet = false; demo = new Game({ save: demoSave(), build: (i, o) => stage.build(i, o), resume: w => stage.resume(w), emit: (k, d) => { if (k === 'enter' || k === 'rift' || k === 'back') { snd.world(d); stage.spark(LORE[d].sky[1], .5); } if (k === 'audience') setTimeout(() => demo.answer(false), 50); if (k === 'impact' || k === 'landed') demo.start('fall', 0); } }); demo.start('fall', (Math.random() * 12) | 0); demo.T = 2; stage.diver.dress([], 6); ui.screen(ui.home(save, input.touch), act); }
-function fall(kind, from = 0, collide = false) { ui.clear(); state = 'fall'; paused = false; moteN = 0; body.classList.remove('audience'); body.classList.add('falling'); game.standing = 0; game.sitting = 0; ui.hush(); ui.fit(); stage.diver.dress(save.oaths, game.clock.rank); game.start(kind, from, collide); steady(); stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths); $('#b-rewind').hidden = game.rank < REWIND_RANK; coach = kind === 'first' ? 10 : save.met[0]?.some(Boolean) ? 5 : 0; coachT = 0; if (kind === 'first') { ui.toast('You are falling', input.touch ? 'Drag to drift' : 'Move the mouse, or WASD, to drift', 3.4); ui.toast('', '', .1); } }
+function home() { state = 'demo'; paused = false; body.classList.remove('falling', 'audience', 'calling'); ui.hush(); ui.oaths([]); snd.quiet = false; demo = new Game({ save: demoSave(), build: (i, o) => stage.build(i, o), resume: w => stage.resume(w), emit: (k, d) => { if (k === 'enter' || k === 'rift' || k === 'back') { snd.world(d); stage.spark(LORE[d].sky[1], .5); } if (k === 'audience') setTimeout(() => demo.answer(false), 50); if (k === 'impact' || k === 'landed') demo.start('fall', 0); } }); demo.start('fall', (Math.random() * 12) | 0); demo.T = 2; stage.diver.dress([], 6); ui.screen(ui.home(save, input.touch), act); }
+function fall(kind, from = 0, how = {}) { ui.clear(); state = 'fall'; paused = false; moteN = 0; body.classList.remove('audience', 'calling'); body.classList.add('falling'); game.standing = 0; game.sitting = 0; ui.hush(); ui.fit(); stage.diver.dress(save.oaths, game.clock.rank); game.start(kind, from, how); steady(); stage.diver.dress(save.oaths, game.rank); ui.oaths(save.oaths, i => game.call(i)); $('#b-rewind').hidden = game.rank < REWIND_RANK; coach = kind === 'first' ? 10 : save.met[0]?.some(Boolean) ? 5 : 0; coachT = 0; if (kind === 'first') { ui.toast('You are falling', input.touch ? 'Drag to drift' : 'Move the mouse, or WASD, to drift', 3.4); ui.toast('', '', .1); } }
 function act(a, v) {
   snd.wake(); snd.play('ui');
-  if (a === 'fall') fall(save.first ? 'first' : 'fall', 0); else if (a === 'resume' || a === 'from') fall('fall', +v); else if (a === 'blink') fall('blink', 0); else if (a === 'collide') fall('fall', 0, true); else if (a === 'well') { if (state !== 'demo') home(); ui.screen(ui.well(save), act); }
+  if (a === 'fall') fall(save.first ? 'first' : 'fall', 0); else if (a === 'resume' || a === 'from') fall('fall', +v); else if (a === 'blink') fall('blink', 0); else if (a === 'collide') fall('fall', 0, { collide: true }); else if (a === 'endless') fall('fall', (Math.random() * 12) | 0, { endless: true, collide: Math.random() < .5 }); else if (a === 'strange') ui.screen(ui.strange(save), act); else if (a === 'well') { if (state !== 'demo') home(); ui.screen(ui.well(save), act); }
   else if (a === 'help') { ui.screen(ui.help(input.touch, save, false), act); wire(); } else if (a === 'home') home(); else if (a === 'quit') { keep(); home(); } else if (a === 'resume-now') { paused = false; ui.clear(); }
   else if (a === 'swear' || a === 'refuse') game.answer(a === 'swear'); else if (a === 'sit' || a === 'leave') { if (a === 'sit') game.sitting = .001; ui.screen(ui.after(a === 'sit', game.stats, save), act); }
 }
@@ -93,9 +99,9 @@ function teach(dt) {
 // ---- the loop ----
 let last = 0; function loop(now) {
   requestAnimationFrame(loop); const raw = now - last; last = now; const dt = clamp(raw / 1000, 0, .05); const g = cur(); if (!g?.w) return; if (!document.hidden) view.pace(raw);
-  if (state === 'fall' && !paused) { game.update(dt, input.read(stage.cam, game.pos.y)); teach(dt); hover(); const slow = game.clock.p > .06; if (slow !== wasSlow && game.rewind <= 0) { wasSlow = slow; snd.play(slow ? 'slow' : 'fast'); stage.ripple(slow ? 1 : .5); } if (state === 'fall') { ui.frame(game, stage.cam, dt, { depth: input.depth, touch: input.touch }); } }
+  if (state === 'fall' && !paused) { game.update(dt, input.read(stage.cam, game.pos.y, stage.turned || 0)); teach(dt); hover(); const slow = game.clock.p > .06; if (slow !== wasSlow && game.rewind <= 0) { wasSlow = slow; snd.play(slow ? 'slow' : 'fast'); stage.ripple(slow ? 1 : .5); } if (state === 'fall') { ui.frame(game, stage.cam, dt, { depth: input.depth, touch: input.touch }); } }
   else if (state === 'demo') { const o = bot.drive(demo, dt); demo.update(dt, o); const w = 100 + 46 * clamp(demo.p, -.3, 1); ui.w += (w - ui.w) * (1 - Math.exp(-dt * 3)); document.documentElement.style.setProperty('--w', ui.w.toFixed(1)); }
-  else if (state === 'dying') { dying -= dt; view.fx.uFade.value = clamp(1.2 - dying * 1.4, 0, 1); if (dying <= 0) { state = 'over'; ui.screen(ui.crash(game.stats, save, game.kind === 'first'), act); } }
+  else if (state === 'dying') { dying -= dt; view.fx.uFade.value = clamp(1.2 - dying * 1.4, 0, 1); if (dying <= 0) { state = 'over'; ui.screen(game.mode === 'taken' ? ui.taken(game.stats, game, save) : ui.crash(game.stats, save, game.kind === 'first'), act); } }
   else if (state === 'standing') { standing += dt; const s = game.standing = clamp(standing / 3, 0, 1), y0 = -game.w.len + 2.02; game.pos.y += (y0 - game.pos.y) * (1 - Math.exp(-dt * 1.7)); let tx = .6, tz = -2; if (game.sitting) { game.sitting = Math.min(1, game.sitting + dt * .55); tx = 3.62; tz = -7.95; } game.pos.x += (tx - game.pos.x) * dt * (game.sitting ? 1.8 : .8) * s; game.pos.z += (tz - game.pos.z) * dt * (game.sitting ? 1.8 : .8) * s; game.vel.x *= .95; game.vel.z *= .95; game.clock.p = 1; game.focus = null; game.w.update(game, dt, 0); }
   if (state !== 'dying' && state !== 'over') view.fx.uFade.value = 0;
   if (!(paused && state === 'fall')) stage.frame(g, dt);

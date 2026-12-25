@@ -6,14 +6,16 @@ import { KINDS, Meet } from './meet.js';
 import { WORLDS_BUILD } from './worlds/index.js';
 
 export class World {
-  constructor(i, { short = false, first = false, met = {}, mix = -1, wild = false, seed = (Math.random() * 1e9) | 0 } = {}) {
+  constructor(i, { short = false, first = false, met = {}, mix = -1, wild = false, pace = 1, oaths = [], seed = (Math.random() * 1e9) | 0 } = {}) {
     this.i = i; this.lore = LORE[i]; this.short = short; this.first = first; this.met = met; this.mix = mix; this.wild = wild; this.thin = mix >= 0 ? .62 : 1; this.rng = rng(seed);
-    this.dur = short ? FALL_SECONDS / 13 : FALL_SECONDS; this.V = short ? 110 : FALL; this.len = this.dur * this.V;
+    this.dur = short ? FALL_SECONDS / 13 : FALL_SECONDS / pace; this.V = short ? 110 : FALL * pace; this.len = this.dur * this.V;
     this.group = this.root = new T.Group(); this.motes = []; this.obs = []; this.encs = []; this.ticks = []; this.env = makeEnv(this.lore);
     this.weather = { color: '#ffffff', size: .05, n: 500, alpha: .6, fall: 0, glow: 0, shape: 0 };
     const def = this.def = WORLDS_BUILD[i]; this.sovT = short || !def.sovereign ? 0 : this.dur * .865;   // nobody rules Home
     this.placeFolk(def); this.flipT = this.short ? 1e9 : this.encs[4].Te - 1.26; def.build(this); if (mix >= 0) this.collide(mix);
-    if (!short && i < 12) this.tear();
+    if (!short && i < 12) this.tear(); if (i === 12 && !short) this.gather(oaths); this.turn = null;
+    // down is a habit, not a law. Obverse is confusing enough already
+    if (!short && i > 0 && i < 12 && i !== 8) { const T0 = this.dur * this.rng.r(.2, .5); this.turn = { T0, T1: T0 + this.dur * this.rng.r(.16, .26), a: this.rng.pick([Math.PI, Math.PI, Math.PI / 2, -Math.PI / 2]) }; }
     this.sov = null; if (def.sovereign && !short) { const s = this.sov = def.sovereign(this) || null; if (s) { s.group.position.set(0, -this.len * .865, 0); this.group.add(s.group); } }
     this.encs.forEach(e => this.dressFolk(e)); this.trails(def.mote || {});
     this.obs.sort((a, b) => b.y - a.y);
@@ -21,6 +23,11 @@ export class World {
   // Another world's furniture falls into this one, under this one's light. Its sovereign drifts past, lost.
   collide(j) {
     const def = WORLDS_BUILD[j]; def.build(this); if (!def.sovereign) return; const s = def.sovereign(this); s.group.position.set(0, -this.len * .43, 6); this.group.add(s.group); s.group.rotation.z = .16; this.tick((g, dt) => { const near = Math.abs(s.group.position.y - g.pos.y) < 620; s.group.visible = near; if (near) s.update?.(g, dt); });
+  }
+  // Every sovereign who knows your name has come to see you land. The ones you serve stand at the front.
+  gather(oaths) {
+    const known = [...Array(12).keys()].filter(j => (this.met[j] || []).filter(Boolean).length >= 3).sort((a, b) => oaths.includes(b) - oaths.includes(a)); this.court = known;
+    known.forEach((j, n) => { const s = WORLDS_BUILD[j].sovereign(this), th = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .36 + (n ? .12 : .3), d = 190; s.group.rotation.y = th; s.group.position.set(-Math.sin(th) * d, -this.len + 176, -Math.cos(th) * d); s.group.scale.setScalar(1.6); s.group.traverse(o => { if (o.material?.uniforms?.uSov) o.material.uniforms.uSov.value = .4; }); this.group.add(s.group); this.tick((g, dt) => { const near = this.len + g.pos.y < 900; s.group.visible = near; if (near) s.update?.(g, dt); }); });
   }
   // A rift: a hole with somewhere else in it, set between two meetings.
   tear() {
@@ -53,7 +60,7 @@ export class World {
   free(y, gap) { return !this.obs.some(o => Math.abs(o.y - y) < gap); }
 
   placeFolk(def) {
-    const list = [...def.folk(this), { kind: 'duet' }], r = this.rng;
+    const list = [...def.folk(this), { kind: 'duet', x: 0, z: 0 }], r = this.rng;
     if (this.short) { if (this.first) return; const s = { ...list[1], kind: 'meet' }; this.encs.push(new Meet(this, { ...s, idx: 1, depth: this.len * .55, vr: .86, need: .7, x: r.r(-9, 9), z: r.r(-9, 9), name: this.lore.folk[1][0], line: this.lore.folk[1][1] })); return; }
     const a = this.len * .075, b = this.len * .77, gap = (b - a) / list.length;
     list.forEach((s, i) => { const [x, z] = this.polar(5, 17); const K = KINDS[s.kind || 'meet'];

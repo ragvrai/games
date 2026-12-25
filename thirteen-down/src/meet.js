@@ -29,7 +29,7 @@ export class Meet {
   }
   revive() { this.state = 0; this.progress = 0; }
   tick(g, dt) {
-    const ok = this.engaged && this.near(g) < this.rad && this.inBand(g.p);
+    const ok = this.engaged && this.near(g) < this.rad * g.reach && this.inBand(g.p);
     this.held = ok;
     if (ok) this.fill(g, dt / (this.need * g.quick)); else this.progress = Math.max(0, this.progress - dt * .35);
   }
@@ -52,12 +52,12 @@ export class Chain extends Meet {
   tick(g, dt) {
     while (this.i < this.n && g.pos.y < this.items[this.i].y - 1) {      // passed one
       const b = this.items[this.i]; const d = Math.hypot(g.pos.x - b.x, g.pos.z - b.z);
-      if (d < this.rad && this.inBand(g.p)) { b.hit = 1; b.t = 0; this.hits++; g.emit('note', this.i); } else { b.hit = -1; g.emit('sour', this.i); }
+      if (d < this.rad * g.reach && this.inBand(g.p)) { b.hit = 1; b.t = 0; this.hits++; g.emit('note', this.i); } else { b.hit = -1; g.emit('sour', this.i); }
       this.i++; this.progress = this.hits / this.n;
       if (this.i === this.n) { if (this.hits >= this.n - 1) this.done(g); else this.miss(g); }
     }
     this.mark = this.items[Math.min(this.i, this.n - 1)];
-    this.held = this.engaged && this.inBand(g.p) && this.near(g) < this.rad * 1.6;
+    this.held = this.engaged && this.inBand(g.p) && this.near(g) < this.rad * 1.6 * g.reach;
     for (const b of this.items) b.t += dt;
   }
   hint() { return `Bell ${Math.min(this.i + 1, this.n)} of ${this.n}`; }
@@ -69,7 +69,7 @@ export class Wind extends Meet {
   revive() { super.revive(); this.turn = 0; this.last = null; }
   tick(g, dt) {
     const dx = g.pos.x - this.at.x, dz = g.pos.z - this.at.z, r = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
-    const ok = this.engaged && r > 1.5 && r < this.rad && this.inBand(g.p); this.held = ok;
+    const ok = this.engaged && r > 1.5 && r < this.rad * g.reach && this.inBand(g.p); this.held = ok;
     if (ok && this.last !== null) { let d = a - this.last; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU;
       if (Math.abs(d) < .8) { this.turn += d; } }
     else if (!ok) this.turn *= Math.exp(-dt * .08);
@@ -95,7 +95,7 @@ export class Spell extends Meet {
   tick(g) {
     while (this.i < this.steps.length && g.pos.y < this.steps[this.i].y) {
       const s = this.steps[this.i]; let got = null;
-      for (const c of s.cards) if (Math.hypot(g.pos.x - c.x, g.pos.z - c.z) < this.rad) got = c;
+      for (const c of s.cards) if (Math.hypot(g.pos.x - c.x, g.pos.z - c.z) < this.rad * g.reach && !got?.ok) got = c;
       if (got?.ok) { got.hit = 1; this.good++; g.emit('note', this.i); } else { if (got) got.hit = -1; g.emit('sour', this.i); }
       s.done = !!got?.ok; this.i++; this.progress = this.good / this.steps.length;
       if (this.i === this.steps.length) { if (this.good >= this.steps.length - 1) this.done(g); else this.miss(g); }
@@ -119,9 +119,9 @@ export class Pollen extends Meet {
   revive() { super.revive(); this.carry = false; this.tried = false; this.mark = this.first; }
   tick(g) {
     const open = this.inBand(g.p) || g.p < 0;
-    if (!this.carry && !this.tried && g.pos.y < this.first.y) { this.tried = true; if (Math.hypot(g.pos.x - this.first.x, g.pos.z - this.first.z) < this.rad && open) { this.carry = true; this.progress = .5; g.emit('note', 0); } else this.miss(g); }
+    if (!this.carry && !this.tried && g.pos.y < this.first.y) { this.tried = true; if (Math.hypot(g.pos.x - this.first.x, g.pos.z - this.first.z) < this.rad * g.reach && open) { this.carry = true; this.progress = .5; g.emit('note', 0); } else this.miss(g); }
     if (this.carry) { this.mark = this.match;
-      if (g.pos.y < this.match.y) { if (Math.hypot(g.pos.x - this.match.x, g.pos.z - this.match.z) < this.rad && open) this.done(g); else { this.carry = false; this.miss(g); } } }
+      if (g.pos.y < this.match.y) { if (Math.hypot(g.pos.x - this.match.x, g.pos.z - this.match.z) < this.rad * g.reach && open) this.done(g); else { this.carry = false; this.miss(g); } } }
     this.held = false;
   }
   hint() { return this.carry ? 'Now the matching bloom' : 'Touch the bloom, stay fast'; }
@@ -140,10 +140,10 @@ export class Follow extends Meet {
 export class Bolt extends Meet {
   constructor(w, o) { super(w, { kind: 'bolt', vr: 0, rad: 5.5, above: 3, below: 80, hw: .11, xp: 46, ...o }); this.lead = 0; }
   tick(g) {
-    this.lead = clamp(1 - (this.Te - g.T) / 1.1, 0, 1); this.progress = this.lead * .999; this.held = this.engaged && this.near(g) < this.rad * 1.5 && this.inBand(g.p);
+    this.lead = clamp(1 - (this.Te - g.T) / 1.1, 0, 1); this.progress = this.lead * .999; this.held = this.engaged && this.near(g) < this.rad * 1.5 * g.reach && this.inBand(g.p);
     if (g.T >= this.Te) {
       this.flash = 1; g.emit('strike', this);
-      if (this.near(g) < this.rad) { if (g.p >= this.p - this.hw) this.done(g); else { g.hurt('struck', this.at); this.miss(g); } } else this.miss(g);
+      if (this.near(g) < this.rad * g.reach) { if (g.p >= this.p - this.hw) this.done(g); else { g.hurt('struck', this.at); this.miss(g); } } else this.miss(g);
     }
   }
   revive() { super.revive(); this.flash = 0; this.lead = 0; }
@@ -155,9 +155,9 @@ export class Gate extends Meet {
   constructor(w, o) { super(w, { kind: 'gate', vr: 0, rad: 5.5, above: 3, below: 90, hw: .13, xp: 40, both: false, ...o }); this.goal = { x: -this.x, z: this.both ? -this.z : this.z, y: this.at.y }; }
   near(g) { return Math.hypot(g.pos.x - this.goal.x, g.pos.z - this.goal.z); }
   tick(g) {
-    this.held = this.engaged && this.near(g) < this.rad && this.inBand(g.p);
+    this.held = this.engaged && this.near(g) < this.rad * g.reach && this.inBand(g.p);
     this.progress = this.engaged ? clamp(1 - this.near(g) / 30, 0, .98) : 0;
-    if (g.pos.y < this.at.y) { if (this.near(g) < this.rad && this.inBand(g.p)) this.done(g); else this.miss(g); }
+    if (g.pos.y < this.at.y) { if (this.near(g) < this.rad * g.reach && this.inBand(g.p)) this.done(g); else this.miss(g); }
   }
   hint() { return 'Your reflection goes through, not you'; }
   aim(g, out) { out.x = this.goal.x; out.z = this.goal.z; out.p = this.p; return out; }
@@ -177,7 +177,7 @@ export class Pluck extends Meet {
       b.x = this.at.x + Math.cos(b.a) * d; b.z = this.at.z + Math.sin(b.a) * d; b.y = this.at.y + Math.min(6, d * .18) + 1;
       if (left <= 0) { b.got = -1; this.lost++; g.emit('sour', 0); continue; }
       if (this.engaged && d < 26 && !next) next = b;
-      if (this.engaged && d < 26 && this.inBand(g.p)) { this.held = true; if (Math.hypot(g.pos.x - b.x, g.pos.z - b.z) < this.rad) { b.got = 1; this.got++; g.emit('note', this.got); } }
+      if (this.engaged && d < 26 && this.inBand(g.p)) { this.held = true; if (Math.hypot(g.pos.x - b.x, g.pos.z - b.z) < this.rad * g.reach) { b.got = 1; this.got++; g.emit('note', this.got); } }
     }
     if (next) this.mark = next; else this.mark = this.at;
     this.progress = this.got / this.n;
@@ -193,7 +193,7 @@ export class Drum extends Meet {
   revive() { super.revive(); this.hits = 0; this.x = this.x0; this.z = this.z0; }
   tick(g, dt, dT) {
     if (g.pos.y <= this.at.y && dT > 0) {
-      if (this.near(g) < this.rad) { this.hits++; this.progress = this.hits / this.n; g.emit('drum', this); this.thump = 1;
+      if (this.near(g) < this.rad * g.reach) { this.hits++; this.progress = this.hits / this.n; g.emit('drum', this); this.thump = 1;
         if (this.hits >= this.n) this.done(g); else { g.bounce(1.35); const a = Math.atan2(this.z, this.x) + 1.7 + this.w.rng() * 1.4; this.x = Math.cos(a) * 11; this.z = Math.sin(a) * 11; } }
       else this.miss(g);
     }
@@ -205,7 +205,7 @@ export class Drum extends Meet {
 export class Orbit extends Meet {
   constructor(w, o) { super(w, { kind: 'orbit', vr: .95, rad: 15, inner: 6, need: 2.6, below: 34, above: 26, hw: .085, xp: 60, ...o }); }
   tick(g, dt) {
-    const r = this.near(g), ok = this.engaged && r < this.rad && r > this.inner && this.inBand(g.p); this.held = ok;
+    const r = this.near(g), ok = this.engaged && r < this.rad * g.reach && r > this.inner && this.inBand(g.p); this.held = ok;
     if (ok) this.fill(g, dt / (this.need * g.quick)); else this.progress = Math.max(0, this.progress - dt * .2);
     if (this.engaged && r < 3) { g.hurt('burned', this.at); }
   }
@@ -222,16 +222,16 @@ export class Duet extends Meet {
   // Which ring has one of your echoes promised itself to? Known the moment you rewind, long before you get there again.
   claim(g) {
     if (g.echoes.length === this.known && g.echoes[g.echoes.length - 1] === this.newest) return; this.known = g.echoes.length; this.newest = g.echoes[g.echoes.length - 1]; const n = [0, 0];
-    for (let T = this.Te - this.win; T < this.Te + this.win; T += .05) { this.place(T); for (const e of g.echoes) { const p = e.at(T); if (p) for (const k of [0, 1]) if (this.in(p, k)) n[k] += .05; } } this.place(g.T); this.taken = Math.max(...n) < .2 ? -1 : n[0] >= n[1] ? 0 : 1; this.alone = this.taken < 0; if (this.alone) this.sat = [0, 0];
+    for (let T = this.Te - this.win; T < this.Te + this.win; T += .05) { this.place(T); for (const e of g.echoes) { if (e.mirror) continue; const p = e.at(T); if (p) for (const k of [0, 1]) if (this.in(p, k)) n[k] += .05; } } this.place(g.T); this.taken = Math.max(...n) < .2 ? -1 : n[0] >= n[1] ? 0 : 1; this.alone = this.taken < 0; if (this.alone) this.sat = [0, 0];
   }
   tick(g, dt, dT) {
     this.claim(g); const me = [0, 1].map(k => this.engaged && this.in(g.pos, k)), echo = [0, 1].map(k => this.engaged && g.echoes.some(e => { const p = e.at(g.T); return p && this.in(p, k); }));
     this.lit = [0, 1].map(k => me[k] ? 1 : echo[k] ? 2 : 0); if (g.rewind > 0) return; me.forEach((m, k) => { if (m && dT > 0) this.sat[k] += dT; });
     const both = (me[0] && echo[1]) || (me[1] && echo[0]); this.held = both && this.inBand(g.p); this.both = both;
     if (this.held) this.fill(g, dt / (this.need * g.quick)); else this.progress = Math.max(0, this.progress - dt * .3);
-    const free = this.taken >= 0 ? 1 - this.taken : this.in(g.pos, 1) || g.pos.x * Math.cos(this.turn) + g.pos.z * Math.sin(this.turn) < 0 ? 1 : 0; this.mark = this.spots[free]; this.ready = this.alone && Math.max(...this.sat) > .45 && (me[0] || me[1]);
+    const free = this.taken >= 0 ? 1 - this.taken : this.in(g.pos, 1) || g.pos.x * Math.cos(this.turn) + g.pos.z * Math.sin(this.turn) < 0 ? 1 : 0; this.mark = this.spots[free]; this.ready = this.alone && Math.max(...this.sat) > .45 && (me[0] || me[1]) && !echo[0] && !echo[1];
   }
-  hint() { return this.both ? 'Both of you. Stay' : this.ready ? 'Now rewind' : this.alone === false ? 'Your echo has that one. Take this one' : 'Stay in one ring'; }
+  hint() { return this.both ? 'Both of you. Stay' : this.alone && (this.lit[0] === 2 || this.lit[1] === 2) ? 'Your other half has that one' : this.ready ? 'Now rewind' : this.alone === false ? 'Your echo has that one. Take this one' : 'Stay in one ring'; }
   // for the bot
   aim(g, out) { const k = this.alone === false ? this.spots.indexOf(this.mark) : 0, s = this.spots[Math.max(0, k)]; out.x = s.x; out.z = s.z; out.p = this.p; return out; }
   get rewindNow() { return this.state === 0 && this.alone && this.sat[0] > .8; }

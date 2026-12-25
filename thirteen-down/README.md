@@ -15,6 +15,7 @@ Serve this folder over HTTP (`python3 -m http.server 8000`) and open it. It need
 | Set how far a hold goes | wheel | the dial | how far you pull |
 | Rewind (rank 3) | R, Q or right click | Rewind | B or X |
 | Hurry (rank 5) | F or E | drag the dial up | left trigger |
+| Call a sovereign | 1, 2, 3 | tap their name | d-pad left, up, right |
 | Pause | Esc or P | Pause | Start |
 
 ## How it works
@@ -26,11 +27,13 @@ Serve this folder over HTTP (`python3 -m http.server 8000`) and open it. It need
 - **Echoes** (rank 3). Rewinding leaves behind the you that you took back, doing exactly what you undid. Every world has one person who needs you both: stand in one ring, rewind, take the other. On later falls you also pass the you from last time.
 - **Rifts** are holes with another world in them. Fall in and you are there for a moment, then back where you were.
 - **The Hour** comes for anyone who takes too much time. It moves in real time, so slowing down only slows you. Outfall it, or lose two seconds.
-- **Vertigo** follows four meetings without a miss: time costs nothing and everything counts double.
-- **Fealty.** Meet three people in a world and its sovereign offers an oath: one boon, one burden. You can serve three. Rivals cannot be served together, and a broken oath is remembered.
-- Landing unlocks all thirteen worlds in thirty seconds, this time with your hands on the dial, and a fall where the worlds have collided: each has another's scenery, sovereign and instruments fallen into it.
+- **Vertigo** follows four meetings without a miss, then five, then more: time costs nothing and everything counts double.
+- **Fealty.** Meet three people in a world and its sovereign offers an oath: one boon, one burden. You can serve three. Rivals cannot be served together, and a broken oath is remembered. Once in every world you can call on each one you serve, and they come, whatever world you are in.
+- **Down** changes its mind once in most worlds. Up on the screen stays up for you.
+- Every sovereign who knows you comes to watch you land.
+- Landing unlocks three stranger falls: all thirteen worlds in thirty seconds, this time with your hands on the dial, one where the worlds have collided, and Bottomless, which gets faster until the Hour has caught you three times.
 
-Pause for two options: a steady dial that stops on people by itself, and a calm camera without shake, blur, zoom or kaleidoscope.
+Pause for two options: a steady dial that stops on people by itself, and a calm camera without shake, blur, zoom, kaleidoscope or turning over.
 
 ## Code
 

@@ -90,6 +90,9 @@ export class Sound {
     else if (k === 'hour') { for (const n of [0, 1, 6]) this.tone(hz(26 + n), t, { type: 'sawtooth', a: .05, d: 2.6, g: .2, cut: 700, wet: .8, ...B }); this.tone(34, t, { d: 2.4, g: .5, ...B }); }
     else if (k === 'caught') { this.tone(220, t, { to: 27, d: 1.3, g: .5, type: 'sawtooth', cut: 1400, ...B }); this.hiss(t, { f: 4000, to: 80, d: 1, g: .7, q: .4 }); }
     else if (k === 'back') { this.hiss(t, { f: 5200, to: 160, d: .8, g: .3, q: .6, a: .1 }); this.tone(hz(this.m.root - 24), t, { d: 2, g: .3, wet: .9, ...B }); }
+    else if (k === 'call') { for (const n of [-24, -12, -5, 0]) this.tone(hz(this.m.root + n), t, { type: 'sawtooth', a: .5, d: 2, g: .1, cut: 900, wet: .9, ...B }); this.tone(30, t, { to: 70, a: .8, d: 1, g: .6, ...B }); this.hiss(t, { f: 90, to: 900, d: 1.5, g: .5, a: .9, q: .5 }); }
+    else if (k === 'called') { this.tone(120, t, { to: 34, d: .9, g: .7, ...B }); this.hiss(t, { f: 2400, to: 120, d: .7, g: .6, q: .4 }); ch([0, 4, 7, 11], { d: 2.2, g: .09, type: 'triangle' }, .05); }
+    else if (k === 'turn') { this.tone(300, t, { to: 75, a: .2, d: 1.5, g: .2, type: 'triangle', ...B }); this.tone(303, t, { to: 610, a: .2, d: 1.5, g: .12, type: 'triangle', ...B }); }
     else if (k === 'ui') this.tone(hz(76), t, { d: .09, g: .06, ...B });
   }
 }

@@ -118,6 +118,8 @@ export const LORE = [
   boon:'', burden:'', mods:{}, ignore:'',
   folk:[['The kitchen lamp','You always left me on.'],['A paper crane','I found out. Down is the good direction.'],['The kettle','Nearly. Nearly.'],['A window, lit','Nine hundred and one! I told them you would come back.'],['The bedroom door','I was never locked, you know.'],['A brass finch','Seven songs. I got it back.'],['The photograph','Everyone is in it. You were holding the camera.'],['The bed by the window','Whenever you are ready.'],['The other chair','You can both stay.']] },
 ];
+// What a sovereign does when you call, once in every world: [what it looks like, what it does]
+export const CALLS = [['reels them in', 'Everyone’s ring is far wider for ten seconds.'], ['has a word with the building', 'Nothing in this world may touch you.'], ['breathes for you', 'Full breath, and fifteen seconds of slowness for free.'], ['stops everything but you', 'Six seconds of standstill, and whoever is near is in tune.'], ['reads you the next page', 'The next person is met, whoever they are.'], ['shakes every branch', 'Every mote for a long way down comes to you.'], ['turns the glass over', 'Seven seconds run backwards, and leave an echo.'], ['strikes the Hour', 'It is driven off for a long while, and vertigo takes you.'], ['falls beside you', 'Fourteen seconds of a second you, always opposite.'], ['close ranks', 'The next three collisions pay you instead.'], ['pulls the lever', 'You are somewhere else. Then you are not.'], ['swallows your regrets', 'Everyone you missed in this world is met.']];
 // Each pair cannot be served at once.
 const PAIRS = [[1,8],[2,12],[3,7],[4,11],[5,10],[6,9]];
 export const RIVAL = {}; for (const [a,b] of PAIRS) { RIVAL[a-1] = b-1; RIVAL[b-1] = a-1; }

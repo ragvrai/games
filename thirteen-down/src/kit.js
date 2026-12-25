@@ -9,7 +9,7 @@ export const mixc = (a, b, k) => { a = typeof a === 'string' ? hex(a) : a; b = t
 // Uniforms every material in every world shares.
 export const U = {
   uT: { value: 0 }, uReal: { value: 0 }, uTempo: { value: 1 }, uDial: { value: 0 },
-  uArrive: { value: 1 }, uPlayer: { value: new T.Vector3() }, uVel: { value: 60 }, uBeat: { value: 0 },
+  uArrive: { value: 1 }, uPlayer: { value: new T.Vector3() }, uVel: { value: 60 }, uBeat: { value: 0 }, uPart: { value: 0 },
 };
 
 export const NOISE = /* glsl */`
@@ -60,7 +60,7 @@ void main(){
   vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 const FRAG = /* glsl */`
-uniform float uT,uReal,uTempo,uDial,uArrive,uBeat,uFog,uPh,uSolid,uAlpha; uniform vec3 uPlayer,uLight,uShade,uRim,uDir;
+uniform float uT,uReal,uTempo,uDial,uArrive,uBeat,uFog,uPh,uSolid,uAlpha,uPart,uSov; uniform vec3 uPlayer,uLight,uShade,uRim,uDir;
 varying vec3 vN,vW,vP,vC; varying float vG; varying vec4 vA;
 ${NOISE}${SKY}
 //DECL
@@ -73,6 +73,7 @@ void main(){
   #endif
   if(dot(N,V)<0.)N=-N;
   if(dist<7.5&&h21(gl_FragCoord.xy)>smoothstep(3.,7.5,dist))discard;   // never let anything sit on the lens
+  if(uPart>0.&&uSov<.5&&vW.z<uPlayer.z-7.&&abs(vW.x-uPlayer.x)<130.&&abs(vW.y-uPlayer.y)<170.&&h21(gl_FragCoord.xy+3.)<uPart)discard;
   vec3 col=vC; float glow=vG, alpha=uAlpha;
   //COLOR
   #ifdef PHASE
@@ -93,7 +94,7 @@ void main(){
   c=mix(c,col*(1.+glow*1.35),clamp(glow,0.,1.));
   //POST
   float kF=1.-exp(-pow(dist*uFog*mix(5.,1.,uArrive),1.6));
-  c=mix(c,skyBase(-V),clamp(kF,0.,1.)*(1.-.35*clamp(glow,0.,1.)));
+  c=mix(c,skyBase(-V),clamp(kF,0.,1.)*(uSov>.3?.5:1.)*(1.-.35*clamp(glow,0.,1.)));
   #ifdef FADE
   alpha*=1.-kF;
   #endif
@@ -110,7 +111,7 @@ export function makeEnv(l, fog = 0.0036) {
 export function mat(env, o = {}) {
   const fill = (src, k) => src.replace('//DECL', o.decl || '').replace('//LOCAL', o.local || '').replace('//WORLD', o.world || '').replace('//COLOR', o.color || '').replace('//POST', o.post || '');
   const m = new T.ShaderMaterial({
-    uniforms: { ...U, ...env, uPh: { value: 0 }, uSolid: { value: 0 }, uAlpha: { value: o.alpha ?? 1 }, ...(o.uniforms || {}) },
+    uniforms: { ...U, ...env, uPh: { value: 0 }, uSolid: { value: 0 }, uSov: { value: 0 }, uAlpha: { value: o.alpha ?? 1 }, ...(o.uniforms || {}) },
     vertexShader: fill(VERT), fragmentShader: fill(FRAG),
     defines: { ...(o.flat ? { FLAT: 1 } : {}), ...(o.phase ? { PHASE: 1 } : {}), ...(o.fade ? { FADE: 1 } : {}) },
     side: o.side ?? T.DoubleSide,

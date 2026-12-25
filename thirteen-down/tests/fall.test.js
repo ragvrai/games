@@ -99,7 +99,7 @@ test('four meetings in a row bring on vertigo, and a miss breaks the run', () =>
 });
 
 test('any two worlds can collide and still be played', () => {
-  for (let i = 0; i < 13; i++) { const g = newGame(save(9999), 60 + i); g.start('fall', i, true); assert.ok(g.w.mix >= 0 && g.w.mix !== i); const r = run(g, 'fall', { from: i, collide: true }); assert.ok(r.per[i].met >= 4, `${LORE[i].name} met ${r.per[i].met}`); }
+  for (let i = 0; i < 13; i++) { const g = newGame(save(9999), 60 + i); g.start('fall', i, { collide: true }); assert.ok(g.w.mix >= 0 && g.w.mix !== i); const r = run(g, 'fall', { from: i, collide: true }); assert.ok(r.per[i].met >= 4, `${LORE[i].name} met ${r.per[i].met}`); }
 });
 
 test('next time, you fall beside the you from last time', () => {
@@ -136,4 +136,24 @@ test('no obstacle sits on top of a meeting, and there is always a way past', () 
 test('every file the page names exists', () => {
   const root = new URL('../', import.meta.url), html = fs.readFileSync(new URL('index.html', root), 'utf8'), css = fs.readFileSync(new URL('style.css', root), 'utf8');
   for (const [, f] of [...html.matchAll(/(?:src|href)="([^"#:]+)"/g), ...css.matchAll(/url\(([^)]+)\)/g)]) assert.ok(fs.existsSync(new URL(f, root)), f);
+});
+
+test('every sovereign answers when called, once in each world, and only those you serve', () => {
+  const call = (i, prep) => { const s = save(9999); s.oaths = [i]; const g = newGame(s, 70 + i); g.start('fall', 1); g.T = 9; g.pos.y = -540; g.update(dt, still); prep?.(g); const T = g.T; assert.equal(g.call(i), true); assert.equal(g.call(i), false); while (g.calling) { g.update(dt, still); if (g.calling) assert.equal(g.T, T, 'the world waits'); } return g; };
+  assert.equal(call(0).reach, 2.4); const l = call(1); l.hurt('a tram'); assert.equal(l.stats.hits, 0); const f = call(2, g => { g.clock.breath = 0; g.clock.winded = true; }); assert.equal(f.clock.winded, false); assert.ok(f.free > 14);
+  const r = call(3), T = r.T; for (let i = 0; i < 120; i++) r.update(dt, { x: 1, z: 0 }); assert.equal(r.T, T); assert.ok(r.pos.x > 5, 'you still move'); assert.ok(call(4).stats.met >= 1); assert.ok(call(5).stats.motes > 5);
+  const t = call(6); while (t.rewind > 0) t.update(dt, still); assert.ok(t.T < 3); assert.equal(t.echoes.length, 1); const u = call(7, g => { g.hunt = { h: 20, age: 0 }; }); assert.equal(u.hunt, null); assert.ok(u.vertigo > 0);
+  const b = call(8); b.pos.x = 7; assert.equal(b.echoes[0].at(b.T).x, -7); const d = b.w.encs[8]; b.T = d.Te - 1.6; b.pos.y = -b.T * 60; b.w.obs.length = 0; b.echoes[0].left = 14; while (b.T < d.Te + .9 && d.state === 0) b.update(dt, { to: d.spots[0], want: d.p }); assert.equal(d.state, 1, 'your other half stands in for an echo');
+  const w = call(9); for (let i = 0; i < 3; i++) { w.safe = 0; w.hurt('a tram'); } assert.equal(w.stats.hits, 0); w.safe = 0; w.hurt('a tram'); assert.equal(w.stats.hits, 1); assert.ok(call(10).stash); const q = call(11, g => { for (const e of g.w.encs.slice(0, 3)) e.state = -1; }); assert.ok(q.stats.met >= 3);
+  const n = newGame(save(9999)); n.start('fall', 1); assert.equal(n.call(4), false);
+});
+
+test('Bottomless gets faster, never repeats a world back to back, and ends on the third time the Hour takes you', () => {
+  const s = save(9999), g = newGame(s, 5); g.start('fall', 3, { endless: true }); const seen = []; let t = 0, V = 0; while (g.mode === 'fall' && t < 3000) { if (!g.stash && g.depth !== seen.length) { seen.push(g.i); assert.ok(g.w.V > V); V = g.w.V; } if (g.audience) g.answer(false); g.update(1 / 30, { x: 0, z: 0, hold: 1 }); t += 1 / 30; }
+  assert.equal(g.mode, 'taken'); assert.equal(g.stats.taken, 6); assert.ok(seen.every((w, i) => w !== seen[i - 1] && w < 12)); assert.equal(s.reached, 0); assert.deepEqual(s.best, { worlds: g.stats.worlds, met: g.stats.met }); assert.equal(s.falls, 1);
+  const r = run(newGame(save(9999), 6), 'fall', { endless: true, from: 0, limit: 1500 }); assert.ok(r.stats.worlds > 5, `a good player gets deeper: ${r.stats.worlds}`);
+});
+
+test('the sovereigns who know you gather at Home', () => {
+  const s = save(9999); s.met = { 0: [1, 1, 1], 4: [1, 1, 1, 1], 9: [1] }; s.oaths = [4]; const g = newGame(s); g.start('fall', 12); assert.deepEqual(g.w.court, [4, 0]);
 });
