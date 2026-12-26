@@ -1,0 +1,32 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Arcade tests
+        run: node --test tests/*.test.cjs
+      # Arrives with pull request 1, so skip it until the folder exists.
+      - name: Thirteen Down tests
+        if: ${{ !cancelled() && hashFiles('thirteen-down/**') != '' }}
+        working-directory: thirteen-down
+        run: npm test
+      # Chrome is already on GitHub's Ubuntu machines.
+      - name: Every page starts in Chrome
+        if: ${{ !cancelled() }}
+        run: node tests/smoke.mjs
