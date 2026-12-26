@@ -26,7 +26,7 @@ let failed = 0;
 try{
   const address = await new Promise((done,fail)=>{let text='';browser.stderr.on('data',d=>{text+=d;const m=text.match(/listening on (ws:\S+)/);if(m)done(m[1])});browser.on('exit',()=>fail(new Error('Chrome closed: '+text)));setTimeout(()=>fail(new Error('Chrome did not start: '+text)),30000).unref()});
   const socket = new WebSocket(address), waiting = new Map(), listeners = new Set(); let id = 0;
-  await new Promise((done,fail)=>{socket.onopen=done;socket.onerror=()=>fail(new Error('could not reach Chrome'))});
+  await new Promise((done,fail)=>{socket.onopen=done;socket.onerror=()=>fail(new Error('could not reach Chrome'));setTimeout(()=>fail(new Error('Chrome did not accept a connection within 30 seconds')),30000).unref()});
   socket.onmessage = ({data})=>{const m=JSON.parse(data);if(m.id){if(!waiting.has(m.id))return;const {done,fail}=waiting.get(m.id);waiting.delete(m.id);m.error?fail(new Error(m.error.message)):done(m.result)}else for(const l of listeners)l(m)};
   let lost = false;
   socket.onclose = ()=>{lost=true;for(const {fail} of waiting.values())fail(new Error('Chrome closed during the check'));waiting.clear()};
@@ -52,7 +52,11 @@ try{
     let started = false;
     for(const end=Date.now()+45000;!started&&!problems.size&&Date.now()<end;await sleep(200))
       started = (await send('Runtime.evaluate',{expression:ready},sessionId).catch(error=>{if(lost||/did not answer/.test(error.message))throw error}))?.result?.value===true;
-    if(started) await sleep(1500);                      // time for the first frames to fail
+    if(started){
+      await sleep(1500);                                // time for the first frames to fail
+      const blank = `document.body.childElementCount===0||[...document.querySelectorAll('main')].some(m=>!m.childElementCount)`;
+      if((await send('Runtime.evaluate',{expression:blank},sessionId)).result.value) problems.add('the page is blank');
+    }
     else if(!problems.size) problems.add('still loading after 45 seconds');
     listeners.delete(listen); await send('Target.closeTarget',{targetId});
     console.log(`${problems.size?'FAIL':'ok'}  ${page}`); for(const p of problems) console.log('      '+p);
