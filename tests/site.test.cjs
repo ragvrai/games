@@ -51,7 +51,7 @@ test('every local file the pages, styles and modules name is published, with the
 // Runs the scripts a page lists, in its order, against a browser that accepts anything.
 for(const page of ['dist/index.html','impersonator/index.html'])
   test(`${page} starts from its own script tags and loads only files that exist`,()=>{
-    const wanted = [];
+    const wanted = []; let frames = 0;
     const anything = new Proxy(function(){},{
       get:(_,key)=>key===Symbol.toPrimitive?()=>0:key===Symbol.iterator?()=>[][Symbol.iterator]():key==='then'?undefined:anything,
       set:()=>true,apply:()=>anything,construct:()=>anything
@@ -60,7 +60,7 @@ for(const page of ['dist/index.html','impersonator/index.html'])
     class Image{set src(address){wanted.push(address)} decode(){return never}}
     const context = vm.createContext({
       document:anything,navigator:anything,localStorage:{getItem:()=>null,setItem(){}},performance,
-      matchMedia:()=>({matches:false}),addEventListener(){},requestAnimationFrame(){},
+      matchMedia:()=>({matches:false}),addEventListener(){},requestAnimationFrame(){frames++},
       Image,fetch:address=>{wanted.push(address);return never}
     });
     context.window = context;
@@ -69,6 +69,7 @@ for(const page of ['dist/index.html','impersonator/index.html'])
       vm.runInContext(read(file),context,{filename:file,timeout:20000});
     }
     for(const address of wanted) locate(address,page);
+    if(page.startsWith('dist')) assert.ok(frames,'the page never asked for a first frame');
     if(page.startsWith('impersonator')) assert.ok(wanted.length,'no pictures or sounds were requested');
   });
 
