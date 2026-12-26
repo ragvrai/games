@@ -54,8 +54,8 @@ try{
       started = (await send('Runtime.evaluate',{expression:ready},sessionId).catch(error=>{if(lost||/did not answer/.test(error.message))throw error}))?.result?.value===true;
     if(started){
       await sleep(1500);                                // time for the first frames to fail
-      const blank = `document.body.childElementCount===0||[...document.querySelectorAll('main')].some(m=>!m.childElementCount)`;
-      if((await send('Runtime.evaluate',{expression:blank},sessionId)).result.value) problems.add('the page is blank');
+      const blank = `document.body.childElementCount===0||[...document.querySelectorAll('main')].some(m=>!m.childElementCount||m.querySelector('.boot'))`;
+      if((await send('Runtime.evaluate',{expression:blank},sessionId)).result.value) problems.add('the page is blank or never left its loading screen');
     }
     else if(!problems.size) problems.add('still loading after 45 seconds');
     listeners.delete(listen); await send('Target.closeTarget',{targetId});
