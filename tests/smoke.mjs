@@ -37,10 +37,12 @@ try{
     socket.send(JSON.stringify({id:n,method,params,sessionId}));
   });
   for(const page of pages){
-    const problems = new Set(), {targetId} = await send('Target.createTarget',{url:'about:blank'}), {sessionId} = await send('Target.attachToTarget',{targetId,flatten:true});
+    const problems = new Set(), asked = new Map(), {targetId} = await send('Target.createTarget',{url:'about:blank'}), {sessionId} = await send('Target.attachToTarget',{targetId,flatten:true});
     const listen = ({method,params:p,sessionId:from})=>{
       if(from!==sessionId) return;
       if(method==='Runtime.exceptionThrown') problems.add(p.exceptionDetails.exception?.description||p.exceptionDetails.text);
+      if(method==='Network.requestWillBeSent') asked.set(p.requestId,p.request.url);
+      if(method==='Network.loadingFailed'&&!p.canceled&&!asked.get(p.requestId)?.endsWith('/favicon.ico')) problems.add(`${p.errorText} ${asked.get(p.requestId)}`);
       if(method==='Network.responseReceived'&&p.response.status>=400&&!p.response.url.endsWith('/favicon.ico')) problems.add(`${p.response.status} ${p.response.url}`);
     };
     listeners.add(listen);
