@@ -20,14 +20,22 @@ await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const site = `http://127.0.0.1:${server.address().port}${base}`;
 const profile = mkdtempSync(path.join(tmpdir(),'games-smoke-'));
 const browser = spawn(chrome,['--headless=new','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--no-first-run','--mute-audio','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=1000,700','about:blank'],{stdio:['ignore','ignore','pipe']});
+const gone = new Promise(done=>browser.once('exit',done));
 const sleep = ms=>new Promise(done=>setTimeout(done,ms));
 let failed = 0;
 try{
   const address = await new Promise((done,fail)=>{let text='';browser.stderr.on('data',d=>{text+=d;const m=text.match(/listening on (ws:\S+)/);if(m)done(m[1])});browser.on('exit',()=>fail(new Error('Chrome closed: '+text)));setTimeout(()=>fail(new Error('Chrome did not start: '+text)),30000).unref()});
   const socket = new WebSocket(address), waiting = new Map(), listeners = new Set(); let id = 0;
   await new Promise((done,fail)=>{socket.onopen=done;socket.onerror=()=>fail(new Error('could not reach Chrome'))});
-  socket.onmessage = ({data})=>{const m=JSON.parse(data);if(m.id){const {done,fail}=waiting.get(m.id);waiting.delete(m.id);m.error?fail(new Error(m.error.message)):done(m.result)}else for(const l of listeners)l(m)};
-  const send = (method,params={},sessionId)=>new Promise((done,fail)=>{waiting.set(++id,{done,fail});socket.send(JSON.stringify({id,method,params,sessionId}))});
+  socket.onmessage = ({data})=>{const m=JSON.parse(data);if(m.id){if(!waiting.has(m.id))return;const {done,fail}=waiting.get(m.id);waiting.delete(m.id);m.error?fail(new Error(m.error.message)):done(m.result)}else for(const l of listeners)l(m)};
+  let lost = false;
+  socket.onclose = ()=>{lost=true;for(const {fail} of waiting.values())fail(new Error('Chrome closed during the check'));waiting.clear()};
+  const send = (method,params={},sessionId)=>new Promise((done,fail)=>{
+    if(lost) return fail(new Error('Chrome closed during the check'));
+    const n = ++id, timer = setTimeout(()=>{waiting.delete(n);fail(new Error(`Chrome did not answer ${method} within 30 seconds`))},30000);
+    waiting.set(n,{done:v=>{clearTimeout(timer);done(v)},fail:e=>{clearTimeout(timer);fail(e)}});
+    socket.send(JSON.stringify({id:n,method,params,sessionId}));
+  });
   for(const page of pages){
     const problems = new Set(), {targetId} = await send('Target.createTarget',{url:'about:blank'}), {sessionId} = await send('Target.attachToTarget',{targetId,flatten:true});
     const listen = ({method,params:p,sessionId:from})=>{
@@ -41,7 +49,7 @@ try{
     const ready = `location.href!=='about:blank'&&document.readyState==='complete'&&!document.body.classList.contains('loading')`;
     let started = false;
     for(const end=Date.now()+45000;!started&&!problems.size&&Date.now()<end;await sleep(200))
-      started = (await send('Runtime.evaluate',{expression:ready},sessionId).catch(()=>null))?.result?.value===true;
+      started = (await send('Runtime.evaluate',{expression:ready},sessionId).catch(error=>{if(lost||/did not answer/.test(error.message))throw error}))?.result?.value===true;
     if(started) await sleep(1500);                      // time for the first frames to fail
     else if(!problems.size) problems.add('still loading after 45 seconds');
     listeners.delete(listen); await send('Target.closeTarget',{targetId});
@@ -50,8 +58,7 @@ try{
   }
   socket.close();
 }finally{
-  const gone = new Promise(done=>browser.exitCode!==null||browser.signalCode?done():browser.once('exit',done));
-  browser.removeAllListeners('exit'); browser.once('exit',()=>{}); browser.kill(); await Promise.race([gone,sleep(3000)]);
+  browser.kill(); const force = setTimeout(()=>browser.kill('SIGKILL'),5000); await gone; clearTimeout(force);
   server.close(); server.closeAllConnections(); rmSync(profile,{recursive:true,force:true,maxRetries:5});
 }
 if(!pages.length) throw new Error('no pages found');
