@@ -150,7 +150,10 @@ test('every sovereign answers when called, once in each world, and only those yo
 
 test('Bottomless gets faster, never repeats a world back to back, and ends on the third time the Hour takes you', () => {
   const s = save(9999), g = newGame(s, 5); g.start('fall', 3, { endless: true }); const seen = []; let t = 0, V = 0; while (g.mode === 'fall' && t < 3000) { if (!g.stash && g.depth !== seen.length) { seen.push(g.i); assert.ok(g.w.V > V); V = g.w.V; } if (g.audience) g.answer(false); g.update(1 / 30, { x: 0, z: 0, hold: 1 }); t += 1 / 30; }
-  assert.equal(g.mode, 'taken'); assert.equal(g.stats.taken, 6); assert.ok(seen.every((w, i) => w !== seen[i - 1] && w < 12)); assert.equal(s.reached, 0); assert.deepEqual(s.best, { worlds: g.stats.worlds, met: g.stats.met }); assert.equal(s.falls, 1);
+  assert.equal(g.mode, 'taken');
+  // Each catch costs up to two seconds, less near the end of a world, and the next world is picked at random.
+  const lost = g.log.filter(([k]) => k === 'caught').map(([, d]) => d); assert.equal(lost.length, 3); assert.ok(lost.every(d => d >= 0 && d < 2 + 1e-9), `${lost}`);
+  assert.ok(seen.every((w, i) => w !== seen[i - 1] && w < 12)); assert.equal(s.reached, 0); assert.deepEqual(s.best, { worlds: g.stats.worlds, met: g.stats.met }); assert.equal(s.falls, 1);
 const deep = [1, 2, 3, 4, 5, 6, 7].map(k => run(newGame(save(9999), k), 'fall', { endless: true, from: k, limit: 1500, skill: .5, person: true, rand: rng(k) }).stats.worlds).sort((a, b) => a - b); assert.ok(deep[3] >= 6 && deep[6] < 30, `an ordinary player gets a proper run, and it always ends: ${deep}`);
 });
 
