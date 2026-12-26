@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thirteen Down</title>
+<meta name="claude:search" content="Thirteen Down is a 3D freefall game. You drop through thirteen strange worlds, thirty seconds each, and slow, stop or rewind time to meet the people falling beside you. Meeting them earns experience, and experience lets you slow time further. Rewinding leaves echoes of yourself to work with, rifts open into other worlds, and something comes to collect stolen time. Sovereigns offer oaths with a boon and a burden. Mouse, keyboard, touch or gamepad.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1420">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="loading">
+<canvas id="c" aria-label="You, falling."></canvas>
+<div id="hud" aria-hidden="true">
+  <div id="top-left">
+    <div id="where"><b></b><span></span></div>
+    <div id="oaths"></div>
+  </div>
+  <div id="clock"><b>30.00</b><span></span></div>
+  <canvas id="dial"></canvas>
+  <div id="streak"></div>
+  <div id="rank"><b></b><i><u></u></i><span></span></div>
+  <div id="tag"><b></b><span></span></div>
+</div>
+<div id="card"><h2></h2><p></p></div>
+<p id="line" role="status"></p>
+<div id="toast" role="status"></div>
+<div id="stick"><i></i></div>
+<nav id="tools"><button id="b-skip">Skip</button><button id="b-rewind" hidden>Rewind</button><button id="b-sound" aria-label="Sound"></button><button id="b-pause">Pause</button></nav>
+<main id="screen"><section class="boot"><h1>Thirteen Down</h1><p id="boot">Building thirteen worlds</p><i class="bar"><u></u></i></section></main>
+<noscript>This game needs JavaScript and WebGL.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
