@@ -64,7 +64,7 @@ for(const page of ['dist/index.html','impersonator/index.html'])
       Image,fetch:address=>{wanted.push(address);return never}
     });
     context.window = context;
-    for(const script of all(markup(page),/<script[^>]*\ssrc="([^"]+)"/g)){
+    for(const script of all(markup(page),/<script[^>]*\ssrc=["']?([^"'\s>]+)/g)){
       const file = locate(script,page);
       vm.runInContext(read(file),context,{filename:file,timeout:20000});
     }
@@ -75,8 +75,8 @@ for(const page of ['dist/index.html','impersonator/index.html'])
 
 test('module scripts parse and import only names that exist',async()=>{
   const data = code=>'data:text/javascript,'+encodeURIComponent(code);
-  for(const page of pages) for(const [tag] of markup(page).matchAll(/<script[^>]*type="module"[^>]*>/g)){
-    const [address] = all(tag,/\ssrc="([^"]+)"/g), file = address&&locate(address,page);
+  for(const page of pages) for(const [tag] of markup(page).matchAll(/<script[^>]*type=["']?module\b[^>]*>/g)){
+    const [address] = all(tag,/\ssrc=["']?([^"'\s>]+)/g), file = address&&locate(address,page);
     if(!file) continue;
     // Every import is linked before anything runs, so the throw stops the game itself from starting.
     const entry = `import ${JSON.stringify(data('throw "linked"'))};import ${JSON.stringify(pathToFileURL(path.join(root,file)).href)}`;
